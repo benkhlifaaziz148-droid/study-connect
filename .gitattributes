@@ -1,0 +1,11 @@
+# Keep Unix line endings (LF) for everyone, including on Windows:
+# the files run inside Linux containers (PHP, nginx, MySQL init scripts).
+* text=auto eol=lf
+
+# Binary files: never touch
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.pem binary

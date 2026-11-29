@@ -1,0 +1,52 @@
+.register__form {
+  max-width: 340px;
+}
+.register__row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.register__charter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 20px 0 16px;
+  font-size: 10px;
+  color: var(--navy);
+  cursor: pointer;
+}
+.register__charter input {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  accent-color: var(--navy);
+}
+.register__charter.is-invalid {
+  color: var(--danger);
+}
+.register__error {
+  margin: -10px 0 14px;
+  font-size: 9.5px;
+  color: var(--danger);
+}
+.register__alert {
+  margin: 0 0 14px;
+  padding: 8px 12px;
+  font-size: 11px;
+}
+.register__submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.register__submit:disabled {
+  opacity: 0.75;
+  cursor: progress;
+}
+
+@media (max-width: 380px) {
+  .register__row {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,37 @@
+.checklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+.checklist__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.checklist__box {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--pen);
+  border-radius: 3px;
+  color: #fff;
+}
+.checklist__box.is-done {
+  background: var(--pen);
+}
+.checklist__text {
+  font-family: var(--font-hand);
+  font-weight: 500;
+  font-size: 20px;
+  line-height: 1.2;
+  color: var(--pen);
+}
+.checklist__text mark {
+  background: var(--highlight);
+  color: inherit;
+  padding: 0 4px;
+}

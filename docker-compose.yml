@@ -1,0 +1,82 @@
+services:
+  php:
+    build:
+      context: ./backend
+      target: prod
+    environment:
+      APP_ENV: prod
+      APP_SECRET: ${APP_SECRET}
+      DATABASE_URL: "mysql://app:${DB_PASSWORD}@database:3306/app?serverVersion=8.0.32&charset=utf8mb4"
+      JWT_PASSPHRASE: ${JWT_PASSPHRASE}
+      # Dev: emails go to Mailpit (inbox at http://localhost:8025). In production, use a real SMTP DSN.
+      MAILER_DSN: ${MAILER_DSN:-smtp://mailpit:1025}
+      MAILER_FROM: ${MAILER_FROM:-noreply@studyconnect.local}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:8080}
+    volumes:
+      - uploads:/var/www/html/public/uploads   # profile photos (kept across rebuilds)
+    depends_on:
+      database:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    restart: unless-stopped
+
+  # PHPUnit test suite (not started by "docker compose up").
+  # Run it with:  docker compose run --rm php-test
+  php-test:
+    profiles: ["test"]
+    build:
+      context: ./backend
+      target: test
+    environment:
+      APP_ENV: test
+      # Same server; Doctrine adds "_test" in the test env → database "app_test" (never the real data).
+      DATABASE_URL: "mysql://app:${DB_PASSWORD}@database:3306/app?serverVersion=8.0.32&charset=utf8mb4"
+      JWT_PASSPHRASE: ${JWT_PASSPHRASE}
+      MAILER_DSN: "null://null"
+    depends_on:
+      database:
+        condition: service_healthy
+
+  # Fake SMTP server for development: catches every email the app sends.
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "8025:8025"   # web inbox
+    restart: unless-stopped
+
+  nginx:
+    build:
+      context: .
+      dockerfile: docker/nginx/Dockerfile
+    ports:
+      - "8080:80"
+    volumes:
+      - uploads:/var/www/uploads:ro   # same volume, read-only: nginx serves /uploads/... directly
+    depends_on:
+      - php
+    restart: unless-stopped
+
+  database:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: app
+      MYSQL_USER: app
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    ports:
+      - "3306:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./docker/mysql/init:/docker-entrypoint-initdb.d:ro   # creates app_test on a fresh volume
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
+volumes:
+  db_data:
+  uploads:

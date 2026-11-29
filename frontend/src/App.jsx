@@ -1,0 +1,64 @@
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import LoginPage from "./pages/LoginPage.jsx";
+import RegisterPage from "./pages/RegisterPage.jsx";
+import ForgotPasswordPage from "./pages/ForgotPasswordPage.jsx";
+import ResetPasswordPage from "./pages/ResetPasswordPage.jsx";
+import DashboardPage from "./pages/DashboardPage.jsx";
+import ProfilePage from "./pages/ProfilePage.jsx";
+import EditProfilePage from "./pages/EditProfilePage.jsx";
+import GroupsPage from "./pages/GroupsPage.jsx";
+import GroupPage from "./pages/GroupPage.jsx";
+import GroupFormPage from "./pages/GroupFormPage.jsx";
+import AppLayout from "./components/layout/AppLayout.jsx";
+import CurrentUserProvider from "./components/layout/CurrentUserProvider.jsx";
+import { GuestRoute, ProtectedRoute } from "./components/ProtectedRoute.jsx";
+
+// Old links like /#inscription keep working.
+const LEGACY_HASHES = {
+  "#inscription": "/inscription",
+  "#connexion": "/connexion",
+  "#mot-de-passe-oublie": "/mot-de-passe-oublie",
+};
+
+/** "/" → /connexion, or the page named by a legacy hash (/#inscription → /inscription). */
+function RootRedirect() {
+  const { hash } = useLocation();
+  return <Navigate to={LEGACY_HASHES[hash] ?? "/connexion"} replace />;
+}
+
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/" element={<RootRedirect />} />
+
+      {/* Public pages */}
+      <Route path="/connexion" element={<GuestRoute><LoginPage /></GuestRoute>} />
+      <Route path="/inscription" element={<GuestRoute><RegisterPage /></GuestRoute>} />
+      <Route path="/mot-de-passe-oublie" element={<ForgotPasswordPage />} />
+      {/* Opened from the email link: /reset-password#token=... */}
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
+
+      {/* Pages after login: JWT required, shared sidebar + top bar */}
+      <Route
+        element={
+          <ProtectedRoute>
+            <CurrentUserProvider>
+              <AppLayout />
+            </CurrentUserProvider>
+          </ProtectedRoute>
+        }
+      >
+        <Route path="/accueil" element={<DashboardPage />} />
+        <Route path="/profil" element={<ProfilePage />} />
+        <Route path="/profil/modifier" element={<EditProfilePage />} />
+        <Route path="/etudiants/:id" element={<ProfilePage />} />
+        <Route path="/groupes" element={<GroupsPage />} />
+        <Route path="/groupes/nouveau" element={<GroupFormPage />} />
+        <Route path="/groupes/:id" element={<GroupPage />} />
+        <Route path="/groupes/:id/modifier" element={<GroupFormPage />} />
+      </Route>
+
+      <Route path="*" element={<Navigate to="/connexion" replace />} />
+    </Routes>
+  );
+}

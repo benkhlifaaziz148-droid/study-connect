@@ -1,0 +1,50 @@
+.crop-modal .modal-content {
+  border: 0;
+  border-radius: 14px;
+  font-family: var(--font-ui);
+  color: var(--ink);
+}
+.crop-modal .modal-title {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--navy);
+}
+.crop-modal__stage {
+  position: relative;
+  height: 300px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #11143a;
+}
+.crop-modal__zoom-label {
+  margin: 16px 0 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--navy);
+}
+.crop-modal .form-range::-webkit-slider-thumb { background: var(--navy); }
+.crop-modal .form-range::-moz-range-thumb { background: var(--navy); }
+.crop-modal__help {
+  margin: 4px 0 12px;
+  font-size: 12px;
+  color: var(--navy-soft);
+}
+.crop-modal .modal-footer .btn {
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 8px;
+}
+.crop-modal__accept {
+  background: var(--navy);
+  color: #fff;
+}
+.crop-modal__accept:hover,
+.crop-modal__accept:focus-visible {
+  background: #121748;
+  color: #fff;
+}
+.crop-modal__accept:disabled {
+  background: var(--navy);
+  color: #fff;
+  opacity: 0.6;
+}

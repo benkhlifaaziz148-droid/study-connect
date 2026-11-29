@@ -1,0 +1,151 @@
+.edit {
+  max-width: 720px;
+}
+.edit__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 14px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--navy);
+  text-decoration: none;
+}
+.edit__back:hover {
+  text-decoration: underline;
+}
+.edit__title {
+  margin: 0 0 4px;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--navy);
+}
+.edit__lead {
+  margin: 0 0 20px;
+  font-size: 13px;
+  color: var(--navy-soft);
+}
+.edit__card {
+  margin-bottom: 18px;
+  padding: 22px;
+  border: 1px solid var(--field-border);
+  border-radius: 14px;
+  background: #fff;
+}
+.edit__card h2 {
+  margin: 0 0 16px;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--navy);
+}
+.edit__fields {
+  display: grid;
+  gap: 20px;
+}
+.edit__row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.edit__readonly .field__control {
+  background: #eef0f6;
+  color: var(--navy-soft);
+}
+.edit__readonly .field__input {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--navy-soft);
+}
+.edit__label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.edit__counter {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--navy-soft);
+}
+.edit__counter.is-over {
+  color: var(--danger);
+}
+.edit__textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--field-border);
+  border-radius: 8px;
+  background: var(--field-bg);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink);
+  resize: vertical;
+  outline: 0;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.edit__textarea:focus {
+  border-color: var(--navy);
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(28, 34, 96, 0.08);
+}
+.field--invalid .edit__textarea {
+  border-color: var(--danger);
+}
+.edit__alert {
+  margin: 20px 0 0;
+  padding: 10px 12px;
+  font-size: 12px;
+}
+.edit__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+}
+.edit__cancel,
+.edit__save {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.edit__cancel {
+  border: 1px solid var(--field-border);
+  background: #fff;
+  color: var(--navy);
+}
+.edit__save {
+  border: 0;
+  background: var(--navy);
+  color: #fff;
+}
+.edit__save:hover:not(:disabled) {
+  background: #121748;
+  color: #fff;
+}
+.edit__save:disabled {
+  background: var(--navy);
+  color: #fff;
+  opacity: 0.5;
+}
+
+@media (max-width: 560px) {
+  .edit__row {
+    grid-template-columns: 1fr;
+  }
+  .edit__card {
+    padding: 16px;
+  }
+  .edit__actions {
+    flex-direction: column-reverse;
+  }
+}

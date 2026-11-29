@@ -1,0 +1,58 @@
+:root {
+  --navy: #1c2260;
+  --navy-soft: #5c6490;
+  --ink: #1b2250;
+  --paper-line: #dfe6f6;
+  --margin-red: #f0a3a3;
+  --pen: #2b4a9c;
+  --highlight: #fde58a;
+  --yellow: #fcd34d;
+  --demo-bg: #fdf3c4;
+  --field-border: #e3e6f0;
+  --field-bg: #f7f8fc;
+  --success: #1f9d55;
+  --danger: #d64545;
+  --font-ui: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-hand: "Caveat", "Segoe Script", cursive;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: var(--font-ui);
+  color: var(--ink);
+  background: #fff;
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

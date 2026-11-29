@@ -1,0 +1,21 @@
+.mdots {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--navy);
+}
+.mdots__dots {
+  display: inline-flex;
+  gap: 3px;
+}
+.mdots__dots b {
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--navy);
+  border-radius: 50%;
+}
+.mdots__dots b.is-filled {
+  background: var(--navy);
+}

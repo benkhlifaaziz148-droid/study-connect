@@ -1,0 +1,67 @@
+.field {
+  display: grid;
+  gap: 6px;
+}
+.field__label {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--navy);
+}
+.field__control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--field-border);
+  border-radius: 8px;
+  background: var(--field-bg);
+  color: var(--navy-soft);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.field__control:focus-within {
+  border: 1.5px solid var(--navy);
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(28, 34, 96, 0.08);
+}
+.field__icon {
+  display: grid;
+}
+.field__input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  color: var(--ink);
+}
+
+/* --- states (inscription) --- */
+.field__hint {
+  margin: 0;
+  font-size: 9.5px;
+  line-height: 1.4;
+  color: var(--navy-soft);
+}
+.field--valid .field__control,
+.field--valid .field__control:focus-within {
+  border: 1.5px solid var(--success);
+  box-shadow: none;
+}
+.field--valid .field__hint {
+  color: var(--success);
+}
+.field--invalid .field__control,
+.field--invalid .field__control:focus-within {
+  border: 1.5px solid var(--danger);
+  box-shadow: none;
+}
+.field--invalid .field__hint {
+  color: var(--danger);
+}
+.field__status {
+  display: grid;
+  color: var(--success);
+}

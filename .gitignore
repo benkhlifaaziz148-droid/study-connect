@@ -1,0 +1,24 @@
+# ---- Secrets: never commit ----
+# Real passwords / JWT passphrase (each developer creates their own, see README)
+/.env
+.env.local
+.env.*.local
+# JWT private/public keys (generated with lexik:jwt:generate-keypair)
+/backend/config/jwt/*.pem
+
+# ---- Generated / installed (rebuilt by Docker or npm) ----
+/backend/vendor/
+/backend/var/
+/backend/.phpunit.cache/
+/backend/public/uploads/
+/frontend/node_modules/
+/frontend/dist/
+
+# ---- Local only ----
+/_backup_backend/
+.claude/
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

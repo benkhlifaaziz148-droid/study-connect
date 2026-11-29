@@ -1,0 +1,11 @@
+.login-page {
+  display: grid;
+  grid-template-columns: 45% 1fr;
+  min-height: 100%;
+}
+
+@media (max-width: 860px) {
+  .login-page {
+    grid-template-columns: 1fr;
+  }
+}

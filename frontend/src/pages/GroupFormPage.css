@@ -1,0 +1,56 @@
+.gform__optional {
+  font-weight: 500;
+  color: var(--navy-soft);
+}
+.gform__quota {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gform__quota button {
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--field-border);
+  border-radius: 8px;
+  background: #fff;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--navy);
+}
+.gform__quota button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.gform__quota input {
+  width: 64px;
+  height: 38px;
+  border: 1px solid var(--field-border);
+  border-radius: 8px;
+  background: var(--field-bg);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--navy);
+  text-align: center;
+  outline: 0;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+.gform__quota input::-webkit-outer-spin-button,
+.gform__quota input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.gform__quota input:focus {
+  border-color: var(--navy);
+  background: #fff;
+}
+.field--invalid .gform__quota input {
+  border-color: var(--danger);
+}
+.gform__quota-hint {
+  margin-left: 4px;
+  font-size: 11px;
+  color: var(--navy-soft);
+}

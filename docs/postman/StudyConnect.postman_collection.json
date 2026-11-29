@@ -1,0 +1,743 @@
+{
+  "info": {
+    "name": "StudyConnect API",
+    "description": "API REST Symfony 7.4 de StudyConnect (ISET Rades).\n\nUtilisation :\n1. Lancez la stack : `docker compose up -d` (API sur http://localhost:8080/api).\n2. Exécutez « Auth › Connexion » : le token JWT est enregistré automatiquement dans la variable `token`.\n3. Toutes les autres requêtes l'envoient dans l'en-tête `Authorization: Bearer {{token}}`.\n\nCompte de démonstration : demo@isetr.tn / Demo-Rades-2026!\nLes emails (mot de passe oublié) arrivent dans Mailpit : http://localhost:8025",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080/api"
+    },
+    {
+      "key": "email",
+      "value": "demo@isetr.tn"
+    },
+    {
+      "key": "password",
+      "value": "Demo-Rades-2026!"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "etudiantId",
+      "value": "1"
+    },
+    {
+      "key": "resetToken",
+      "value": ""
+    },
+    {
+      "key": "groupeId",
+      "value": ""
+    },
+    {
+      "key": "membreId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Santé",
+      "item": [
+        {
+          "name": "Health check (API + base de données)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/health"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 et base OK', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().database).to.eql('ok');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Auth (Sprint 1)",
+      "item": [
+        {
+          "name": "Inscription (multipart, photo obligatoire)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "url": "{{baseUrl}}/register",
+            "description": "sInscrire(). Corps en **form-data**. Choisissez une image (JPG/PNG/WEBP, 5 Mo max, 100x100 min) dans le champ `photo`. Mot de passe : 12 caractères min., une majuscule, un chiffre, un symbole. Réponses : 201 (token + étudiant), 409 (email déjà utilisé), 422 (données invalides / photo manquante).",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "prenom",
+                  "value": "Ines",
+                  "type": "text"
+                },
+                {
+                  "key": "nom",
+                  "value": "Trabelsi",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "ines.postman@isetr.tn",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "Postman-Rades-2026!",
+                  "type": "text"
+                },
+                {
+                  "key": "filiere",
+                  "value": "SEM",
+                  "description": "DSI, SEM, RESEAU, MPDAM, BI, IDERIA",
+                  "type": "text"
+                },
+                {
+                  "key": "annee",
+                  "value": "L2",
+                  "description": "L1, L2, L3, M1, M2",
+                  "type": "text"
+                },
+                {
+                  "key": "photo",
+                  "type": "file",
+                  "src": [],
+                  "description": "Sélectionnez une image"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('token', pm.response.json().token);",
+                  "  pm.collectionVariables.set('etudiantId', pm.response.json().etudiant.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Connexion (récupère le JWT)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "url": "{{baseUrl}}/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "seConnecter(). Renvoie { token }. Le token est valable 1 heure.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 + token JWT', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().token.split('.')).to.have.lengthOf(3);",
+                  "});",
+                  "pm.collectionVariables.set('token', pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Connexion refusée (mauvais mot de passe)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "url": "{{baseUrl}}/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"Mauvais-Mot-2026!\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mot de passe oublié (email via Mailpit)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "url": "{{baseUrl}}/forgot-password",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Toujours 200 (même si l'email n'existe pas). Le lien (valable 30 min) arrive dans Mailpit : http://localhost:8025 — copiez la partie après `#token=` dans la variable `resetToken`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Réinitialiser le mot de passe",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "url": "{{baseUrl}}/reset-password",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "200 si le token est valide, 400 s'il est invalide, expiré ou déjà utilisé.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{resetToken}}\",\n  \"password\": \"{{password}}\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Profil (Sprint 2)",
+      "item": [
+        {
+          "name": "Mon profil",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/me",
+            "description": "Profil complet de l'étudiant connecté (avec email)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 + email', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json()).to.have.property('email');",
+                  "});",
+                  "pm.collectionVariables.set('etudiantId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mon profil sans token (401)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Modifier mon profil",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/me",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "modifierProfil(). L'email et le mot de passe ne sont pas modifiables ici. Compétences : 15 max, 30 caractères max chacune, doublons supprimés (« react » = « React »). Biographie : 500 caractères max.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prenom\": \"Demo\",\n  \"nom\": \"StudyConnect\",\n  \"filiere\": \"MPDAM\",\n  \"annee\": \"M1\",\n  \"biographie\": \"Compte de démonstration StudyConnect (MPDAM M1).\",\n  \"competences\": [\"Symfony\", \"React\", \"Docker\", \"SQL\"]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Modifier mon profil — données invalides (422)",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/me",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prenom\": \"\",\n  \"nom\": \"StudyConnect\",\n  \"filiere\": \"XYZ\",\n  \"annee\": \"M1\",\n  \"competences\": [\"<script>\"]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('422 + violations', () => {",
+                  "  pm.response.to.have.status(422);",
+                  "  pm.expect(pm.response.json().violations).to.be.an('array').that.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Changer ma photo (multipart)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/me/photo",
+            "description": "changerPhoto(). Type réel vérifié (JPG/PNG/WEBP), 5 Mo max, 100x100 px min, 25 Mpx max. L'image est redimensionnée en 400x400 et ré-encodée côté serveur.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "photo",
+                  "type": "file",
+                  "src": [],
+                  "description": "Sélectionnez une image"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Profil public d'un étudiant",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/etudiants/{{etudiantId}}",
+            "description": "Visible par tous les membres connectés. Ne contient jamais l'email."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 sans email', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json()).to.not.have.property('email');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Profil public inexistant (404)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/etudiants/999999"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Suggestions de compétences",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/competences?q=re&limit=8",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "competences"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "re"
+                },
+                {
+                  "key": "limit",
+                  "value": "8"
+                }
+              ]
+            },
+            "description": "Compétences déjà utilisées par les étudiants, les plus fréquentes d'abord : [{ nom, count }]."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Groupes (Sprint 3)",
+      "description": "Module 3. Les actions d’administration sont protégées par le Voter Symfony GroupVoter (403 pour un simple membre). Pour tester Rejoindre/Quitter, connectez-vous avec un 2e compte (changez email/password puis relancez « Connexion »).",
+      "item": [
+        {
+          "name": "Créer un groupe (le créateur devient admin)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/groupes",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "filiere null = toutes filières. Quota 2–20. Tags : 8 max, sans espace (« #PFE » devient « PFE »).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Projet Dév. Web MPDAM\",\n  \"description\": \"Application Symfony + React avec authentification JWT.\",\n  \"filiere\": \"MPDAM\",\n  \"quota\": 4,\n  \"tags\": [\n    \"#PFE\",\n    \"Symfony\",\n    \"React\"\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"201 + admin\", () => { pm.response.to.have.status(201); pm.expect(pm.response.json().estAdmin).to.be.true; });",
+                  "pm.collectionVariables.set(\"groupeId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Créer un groupe — quota invalide (422)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/groupes",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Mini\",\n  \"quota\": 1,\n  \"tags\": []\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"422\", () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lister les groupes (filtres)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/groupes?q=symfony&filiere=MPDAM&statut=ouvert&page=1&limit=12",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "groupes"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "symfony",
+                  "description": "nom, description ou tag"
+                },
+                {
+                  "key": "filiere",
+                  "value": "MPDAM",
+                  "description": "inclut les groupes « toutes filières »"
+                },
+                {
+                  "key": "statut",
+                  "value": "ouvert",
+                  "description": "ouvert | complet"
+                },
+                {
+                  "key": "mine",
+                  "value": "1",
+                  "disabled": true,
+                  "description": "uniquement mes groupes"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "12"
+                }
+              ]
+            },
+            "description": "Réponse : { items, total, page, pages }."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200 + pagination\", () => { pm.response.to.have.status(200); pm.expect(pm.response.json()).to.have.keys(\"items\", \"total\", \"page\", \"pages\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mes groupes",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/groupes?mine=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "groupes"
+              ],
+              "query": [
+                {
+                  "key": "mine",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Suggestions (ils cherchent des membres)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/groupes/suggestions?limit=3",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "groupes",
+                "suggestions"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "3"
+                }
+              ]
+            },
+            "description": "Groupes ouverts dont je ne suis pas membre, triés par tags communs avec mes compétences puis par filière."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Détail d’un groupe (membres sans email)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/groupes/{{groupeId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200 sans email\", () => { pm.response.to.have.status(200); pm.expect(JSON.stringify(pm.response.json().membresListe)).to.not.include(\"@\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Modifier le groupe (admin)",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/groupes/{{groupeId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "403 si vous n’êtes pas administrateur. 422 si le quota est inférieur au nombre de membres.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Projet Dév. Web MPDAM\",\n  \"description\": \"Application Symfony + React avec authentification JWT.\",\n  \"filiere\": null,\n  \"quota\": 5,\n  \"tags\": [\n    \"PFE\",\n    \"Symfony\",\n    \"React\",\n    \"Docker\"\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rejoindre (autre compte)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/groupes/{{groupeId}}/rejoindre",
+            "description": "409 si déjà membre ou si le groupe est complet."
+          }
+        },
+        {
+          "name": "Quitter",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/groupes/{{groupeId}}/quitter",
+            "description": "409 pour le dernier administrateur tant qu’il reste des membres (transférer le rôle ou supprimer le groupe)."
+          }
+        },
+        {
+          "name": "Retirer un membre (admin)",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/groupes/{{groupeId}}/membres/{{membreId}}",
+            "description": "Mettez l’id de l’étudiant dans la variable membreId."
+          }
+        },
+        {
+          "name": "Transférer le rôle d’admin",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/groupes/{{groupeId}}/membres/{{membreId}}/admin"
+          }
+        },
+        {
+          "name": "Supprimer le groupe (admin)",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/groupes/{{groupeId}}",
+            "description": "204. Les adhésions sont supprimées avec le groupe."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Groupe supprimé (404)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/groupes/{{groupeId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

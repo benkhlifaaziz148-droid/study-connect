@@ -1,0 +1,22 @@
+.demo {
+  display: flex;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 8px;
+  background: var(--demo-bg);
+  color: var(--navy);
+  font-size: 10px;
+}
+.demo__icon {
+  flex: none;
+  margin-top: 1px;
+}
+.demo strong {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 700;
+}
+.demo p {
+  margin: 0;
+  color: #4a4f78;
+}
