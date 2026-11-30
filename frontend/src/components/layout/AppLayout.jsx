@@ -17,23 +17,27 @@ import {
   CloseIcon,
 } from "../Icons.jsx";
 import { useCurrentUser } from "../../context/currentUser.js";
+import { useNotifications } from "../../context/notifications.js";
+import NotificationBell from "../notifications/NotificationBell.jsx";
+import GlobalSearch from "../search/GlobalSearch.jsx";
 import { filiereLabel, fullName, groupColor } from "../../utils/labels.js";
 import "./AppLayout.css";
 
-// Modules without a page yet are shown but disabled ("Bientôt").
+// Modules without a page yet are shown but disabled ("Bientôt"); badge = unread notifications count.
 const NAV = [
   { to: "/accueil", label: "Tableau de bord", icon: DashboardIcon },
   { to: "/groupes", label: "Groupes", icon: UsersIcon },
   { to: "/messages", label: "Messages", icon: MessageIcon },
   { to: "/ressources", label: "Ressources", icon: FileIcon },
   { to: "/evenements", label: "Événements", icon: CalendarIcon },
-  { label: "Notifications", icon: BellIcon },
+  { to: "/notifications", label: "Notifications", icon: BellIcon, badge: true },
   { to: "/profil", label: "Profil", icon: UserIcon },
 ];
 
 /** Layout of every page after login (design "04-tableau-de-bord"). */
 export default function AppLayout() {
   const { user, logout, myGroups } = useCurrentUser();
+  const { nonLues } = useNotifications();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false); // mobile sidebar
   const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -73,11 +77,12 @@ export default function AppLayout() {
         </div>
 
         <nav className="shell__nav">
-          {NAV.map(({ to, label, icon: Icon }) =>
+          {NAV.map(({ to, label, icon: Icon, badge }) =>
             to ? (
               <NavLink key={label} to={to} className={({ isActive }) => `shell__link ${isActive ? "is-active" : ""}`}>
                 <Icon width={16} height={16} />
                 {label}
+                {badge && nonLues > 0 && <span className="shell__count">{nonLues > 99 ? "99+" : nonLues}</span>}
               </NavLink>
             ) : (
               <span key={label} className="shell__link is-disabled" aria-disabled="true" title="Bientôt disponible">
@@ -123,15 +128,13 @@ export default function AppLayout() {
             <MenuIcon width={18} height={18} />
           </button>
 
-          <label className="shell__search" title="Recherche bientôt disponible">
-            <SearchIcon width={14} height={14} />
-            <input type="search" placeholder="Rechercher un groupe, une ressource, un étudiant" disabled />
-          </label>
+          <GlobalSearch />
 
           <div className="shell__actions">
-            <button type="button" className="shell__bell" aria-label="Notifications (bientôt disponible)" disabled>
-              <BellIcon width={16} height={16} />
-            </button>
+            <Link to="/recherche" className="gsearch-mobile" aria-label="Rechercher">
+              <SearchIcon width={16} height={16} />
+            </Link>
+            <NotificationBell />
 
             <div className="shell__user" ref={userMenuRef}>
               <button

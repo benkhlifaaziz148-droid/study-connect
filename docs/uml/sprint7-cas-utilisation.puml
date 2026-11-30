@@ -1,0 +1,40 @@
+@startuml sprint7-cas-utilisation
+!include _style.iuml
+title Sprint 7 — Notifications : diagramme de cas d'utilisation
+left to right direction
+
+actor "Étudiant" as Etudiant
+actor "Autre étudiant\n(message, adhésion,\névénement, ressource)" as Acteur
+actor "Hub Mercure\n(temps réel)" as Mercure <<système>>
+
+rectangle "StudyConnect — Module Notifications" {
+  usecase "Déclencher une notification\n(action dans un module)" as UC_Declencher
+  usecase "Ignorer les catégories\ndésactivées" as UC_Filtrer
+  usecase "Regrouper avec la notification\nnon lue de même clé" as UC_Regrouper
+  usecase "Recevoir une notification\nen temps réel (alerte, pastille)" as UC_Recevoir
+  usecase "Consulter mes notifications\n(cloche ou page)" as UC_Consulter
+  usecase "Filtrer les non lues" as UC_NonLues
+  usecase "Ouvrir une notification\n(aller à la page concernée)" as UC_Ouvrir
+  usecase "Marquer comme lue" as UC_Lue
+  usecase "Tout marquer comme lu" as UC_ToutLire
+  usecase "Supprimer une notification" as UC_Supprimer
+  usecase "Gérer mes préférences\n(messages, groupes,\névénements, ressources)" as UC_Prefs
+  usecase "Recevoir un rappel\n24 h avant un événement" as UC_Rappel
+}
+
+Acteur --> UC_Declencher
+Etudiant --> UC_Consulter
+Etudiant --> UC_Ouvrir
+Etudiant --> UC_ToutLire
+Etudiant --> UC_Supprimer
+Etudiant --> UC_Prefs
+
+UC_Declencher ..> UC_Filtrer : <<include>>
+UC_Regrouper ..> UC_Declencher : <<extend>>\n[non lue, même clé]
+UC_Declencher --> Mercure : publie (topic privé)
+Mercure --> UC_Recevoir : diffuse (SSE)
+UC_Recevoir --> Etudiant
+UC_NonLues ..> UC_Consulter : <<extend>>
+UC_Rappel ..> UC_Consulter : <<extend>>\n[événement dans 24 h]
+UC_Ouvrir ..> UC_Lue : <<include>>
+@enduml

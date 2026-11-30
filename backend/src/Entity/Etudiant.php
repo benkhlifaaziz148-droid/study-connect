@@ -78,6 +78,12 @@ class Etudiant implements UserInterface, PasswordAuthenticatedUserInterface
     #[Groups(['etudiant:read', 'etudiant:public'])]
     private \DateTimeImmutable $createdAt;
 
+    // Notification categories the student turned off (Sprint 7): "messages", "groupes", "evenements", "ressources".
+    // Private setting: not in any serialization group.
+    /** @var string[] */
+    #[ORM\Column(type: Types::JSON)]
+    private array $notificationsCoupees = [];
+
     public function __construct()
     {
         $this->createdAt = new \DateTimeImmutable();
@@ -115,6 +121,12 @@ class Etudiant implements UserInterface, PasswordAuthenticatedUserInterface
 
     public function getAnnee(): Annee { return $this->annee; }
     public function setAnnee(Annee $annee): static { $this->annee = $annee; return $this; }
+
+    /** @return string[] */
+    public function getNotificationsCoupees(): array { return $this->notificationsCoupees; }
+    /** @param string[] $categories */
+    public function setNotificationsCoupees(array $categories): static { $this->notificationsCoupees = array_values(array_unique($categories)); return $this; }
+    public function veutNotifications(string $categorie): bool { return !\in_array($categorie, $this->notificationsCoupees, true); }
 
     // ---- Symfony Security contract -------------------------------------
 

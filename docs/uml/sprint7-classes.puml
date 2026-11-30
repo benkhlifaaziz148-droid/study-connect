@@ -1,0 +1,76 @@
+@startuml sprint7-classes
+!include _style.iuml
+title Sprint 7 — Notifications : diagramme de classes
+
+class Etudiant {
+  - id : int
+  - prenom : string
+  - nom : string
+  - notificationsCoupees : string[] {catégories désactivées}
+  --
+  + veutNotifications(categorie : string) : bool
+}
+
+class Notification {
+  - id : int
+  - type : TypeNotification
+  - texte : string {≤ 255 car.}
+  - lien : string {page de l'application}
+  - cle : string [0..1] {regroupement}
+  - compteur : int
+  - lueLe : DateTime [0..1]
+  - createdAt : DateTime {dernière activité}
+  --
+  + regrouper(acteur : Etudiant, texte : string) : void
+  + marquerLue() : void
+  + isLue() : bool
+}
+
+enum TypeNotification <<enumeration>> {
+  MESSAGE
+  GROUPE_NOUVEAU_MEMBRE
+  GROUPE_RETIRE
+  GROUPE_ADMIN
+  GROUPE_SUPPRIME
+  EVENEMENT_NOUVEAU
+  EVENEMENT_MODIFIE
+  EVENEMENT_ANNULE
+  EVENEMENT_INSCRIPTION
+  EVENEMENT_RAPPEL
+  RESSOURCE_NOUVELLE
+  RESSOURCE_COMMENTAIRE
+  RESSOURCE_LIKE
+  --
+  + categorie() : string
+}
+
+class Notifier <<service>> {
+  + notify(destinataires, type, acteur, texte, lien, cle) : Notification[]
+  + markRead(etudiant, cle) : int
+  + createReminders(etudiant) : void
+}
+
+class RealtimePublisher <<service>> {
+  + {static} studentTopic(etudiantId : int) : string
+  + publier(topic : string, donnees : array) : bool
+}
+
+class HubMercure <<système externe>> {
+  + diffuser(topic : string) : flux SSE
+}
+
+class "ChatController\nGroupController\nEvenementController\nRessourceController" as Modules <<contrôleurs>>
+
+Etudiant "1" -- "0..*" Notification : reçoit >
+Etudiant "0..1" -- "0..*" Notification : déclenche (acteur) >
+Notification "0..*" --> "1" TypeNotification
+Modules ..> Notifier : <<notifie>>
+Notifier ..> Notification : <<crée / regroupe>>
+Notifier ..> RealtimePublisher
+RealtimePublisher ..> HubMercure : <<publie (privé)>>
+
+note bottom of Notification
+  Destinataire supprimé → notifications supprimées (CASCADE).
+  Acteur supprimé → notification conservée sans acteur (SET NULL).
+end note
+@enduml

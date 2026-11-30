@@ -9,6 +9,9 @@ use App\Entity\Message;
 use App\Repository\GroupRepository;
 use App\Repository\MessageRepository;
 use App\Security\Voter\GroupVoter;
+use App\Enum\TypeNotification;
+use App\Repository\MembershipRepository;
+use App\Service\Notifier;
 use App\Service\RealtimePublisher;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -34,6 +37,8 @@ class ChatController extends AbstractController
         private readonly GroupRepository $groups,
         private readonly MessageRepository $messages,
         private readonly RealtimePublisher $realtime,
+        private readonly Notifier $notifier,
+        private readonly MembershipRepository $memberships,
     ) {
     }
 
@@ -42,12 +47,17 @@ class ChatController extends AbstractController
      * GET /api/groupes/{id}/messages?apres=150            → messages missed while disconnected
      */
     #[Route('/messages', name: 'api_chat_list', methods: ['GET'])]
-    public function list(int $id, Request $request): JsonResponse
+    public function list(int $id, Request $request, #[CurrentUser] Etudiant $me): JsonResponse
     {
         $group = $this->findGroupForChat($id);
         $limit = min(100, max(1, $request->query->getInt('limit', 30)));
         $before = $request->query->getInt('avant') ?: null;
         $after = $request->query->getInt('apres') ?: null;
+
+        // The student is reading this chat: its "new messages" notification is read.
+        if ($before === null) {
+            $this->notifier->markRead($me, 'groupe:' . $group->getId());
+        }
 
         $page = $this->messages->findPage($group, $before, $after, $limit);
         $oldest = $page[0] ?? null;
@@ -84,6 +94,18 @@ class ChatController extends AbstractController
 
         $payload = $this->present($message);
         $this->realtime->publish(RealtimePublisher::groupTopic($group->getId()), ['type' => 'message', 'message' => $payload]);
+
+        // One grouped notification per group while unread: "3 nouveaux messages dans « Projet Web »".
+        $this->notifier->notify(
+            array_map(fn ($m) => $m->getEtudiant(), $this->memberships->findMembersOf($group)),
+            TypeNotification::MESSAGE,
+            $me,
+            fn (int $n) => $n === 1
+                ? \sprintf('%s dans « %s » : %s', $me->getPrenom(), $group->getNom(), Notifier::excerpt($message->getContenu()))
+                : \sprintf('%d nouveaux messages dans « %s » (dernier : %s)', $n, $group->getNom(), $me->getPrenom()),
+            '/groupes/' . $group->getId() . '/discussion',
+            'groupe:' . $group->getId(),
+        );
 
         return $this->json($payload, Response::HTTP_CREATED);
     }

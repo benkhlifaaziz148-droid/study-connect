@@ -17,6 +17,8 @@ use App\Security\Voter\GroupVoter;
 use App\Security\Voter\RessourceVoter;
 use App\Service\RessourceFileStorage;
 use App\Service\RessourcePresenter;
+use App\Service\Notifier;
+use App\Enum\TypeNotification;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -39,6 +41,7 @@ class RessourceController extends AbstractController
         private readonly MembershipRepository $memberships,
         private readonly RessourcePresenter $presenter,
         private readonly EntityManagerInterface $em,
+        private readonly Notifier $notifier,
     ) {
     }
 
@@ -105,6 +108,14 @@ class RessourceController extends AbstractController
             throw $e;
         }
 
+        $this->notifier->notify(
+            array_map(fn ($m) => $m->getEtudiant(), $this->memberships->findMembersOf($group)),
+            TypeNotification::RESSOURCE_NOUVELLE,
+            $me,
+            \sprintf('%s a partagé « %s » dans « %s ».', $me->getPrenom(), $ressource->getTitre(), $group->getNom()),
+            '/ressources/' . $ressource->getId(),
+        );
+
         return $this->json($this->presenter->detail($ressource, $me, $this->memberships->rolesByGroupFor($me), []), Response::HTTP_CREATED);
     }
 
@@ -165,6 +176,17 @@ class RessourceController extends AbstractController
             try {
                 $this->em->persist(new Like($me, $ressource));
                 $this->em->flush();
+                if ($ressource->getAuteur() !== null) {
+                    $titre = $ressource->getTitre();
+                    $this->notifier->notify(
+                        [$ressource->getAuteur()],
+                        TypeNotification::RESSOURCE_LIKE,
+                        $me,
+                        fn (int $n) => \sprintf('%s %s « %s ».', Notifier::andOthers($me, $n), $n > 1 ? 'aiment' : 'aime', $titre),
+                        '/ressources/' . $ressource->getId(),
+                        'likes:' . $ressource->getId(),
+                    );
+                }
             } catch (UniqueConstraintViolationException) {
                 // Double click: the other request already created it (UNIQUE constraint).
             }
@@ -197,6 +219,20 @@ class RessourceController extends AbstractController
         $commentaire = new Commentaire($ressource, $me, $data->contenu);
         $this->em->persist($commentaire);
         $this->em->flush();
+
+        if ($ressource->getAuteur() !== null) {
+            $titre = $ressource->getTitre();
+            $this->notifier->notify(
+                [$ressource->getAuteur()],
+                TypeNotification::RESSOURCE_COMMENTAIRE,
+                $me,
+                fn (int $n) => $n === 1
+                    ? \sprintf('%s a commenté « %s » : %s', $me->getPrenom(), $titre, Notifier::excerpt($data->contenu, 60))
+                    : \sprintf('%d nouveaux commentaires sur « %s » (dernier : %s)', $n, $titre, $me->getPrenom()),
+                '/ressources/' . $ressource->getId(),
+                'commentaires:' . $ressource->getId(),
+            );
+        }
 
         $isAdmin = $this->memberships->findOneFor($ressource->getGroupe(), $me)?->isAdmin() ?? false;
 

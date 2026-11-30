@@ -13,6 +13,8 @@ use App\Repository\ParticipationRepository;
 use App\Security\Voter\EvenementVoter;
 use App\Security\Voter\GroupVoter;
 use App\Service\EvenementPresenter;
+use App\Service\Notifier;
+use App\Enum\TypeNotification;
 use App\Service\Google\GoogleCalendarSync;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\DBAL\LockMode;
@@ -39,6 +41,7 @@ class EvenementController extends AbstractController
         private readonly EvenementPresenter $presenter,
         private readonly GoogleCalendarSync $google,
         private readonly EntityManagerInterface $em,
+        private readonly Notifier $notifier,
     ) {
     }
 
@@ -105,6 +108,17 @@ class EvenementController extends AbstractController
 
         $sync = $this->google->add($participation);
 
+        // Group event: tell the other members (public events notify nobody: it would reach every student).
+        if ($groupe !== null) {
+            $this->notifier->notify(
+                array_map(fn ($m) => $m->getEtudiant(), $this->memberships->findMembersOf($groupe)),
+                TypeNotification::EVENEMENT_NOUVEAU,
+                $me,
+                \sprintf('%s propose « %s » le %s dans « %s ».', $me->getPrenom(), $evenement->getTitre(), $this->notifier->dateLabel($evenement->getDebut()), $groupe->getNom()),
+                '/evenements/' . $evenement->getId(),
+            );
+        }
+
         return $this->json($this->detail($evenement, $me) + ['synchronisation' => $sync], Response::HTTP_CREATED);
     }
 
@@ -140,16 +154,33 @@ class EvenementController extends AbstractController
         $this->em->flush();
 
         $this->google->updateEverywhere($evenement);
+        $this->notifier->notify(
+            $this->participants($evenement),
+            TypeNotification::EVENEMENT_MODIFIE,
+            $me,
+            \sprintf('« %s » a été modifié : %s%s.', $evenement->getTitre(), $this->notifier->dateLabel($evenement->getDebut()), $evenement->getLieu() ? ', ' . $evenement->getLieu() : ''),
+            '/evenements/' . $evenement->getId(),
+            'modif:' . $evenement->getId(),
+        );
 
         return $this->json($this->detail($evenement, $me));
     }
 
     /** DELETE /api/evenements/{id} — organizer or group admin; removed from every participant's Google Agenda. */
     #[Route('/api/evenements/{id}', name: 'api_evenements_delete', requirements: ['id' => '\d+'], methods: ['DELETE'])]
-    public function delete(int $id): Response
+    public function delete(int $id, #[CurrentUser] Etudiant $me): Response
     {
         $evenement = $this->find($id, EvenementVoter::DELETE, "Seul l'organisateur ou l'administrateur du groupe peut supprimer cet événement.");
 
+        if (!$evenement->isTermine()) {
+            $this->notifier->notify(
+                $this->participants($evenement),
+                TypeNotification::EVENEMENT_ANNULE,
+                $me,
+                \sprintf('« %s » (%s) a été annulé.', $evenement->getTitre(), $this->notifier->dateLabel($evenement->getDebut())),
+                '/evenements',
+            );
+        }
         $this->google->removeEverywhere($evenement);
         $this->em->remove($evenement);
         $this->em->flush();
@@ -195,6 +226,17 @@ class EvenementController extends AbstractController
             if ($participation === null) {
                 return $this->json(['code' => 409, 'message' => 'Cet événement est complet.'], Response::HTTP_CONFLICT);
             }
+            if ($evenement->getCreateur() !== null) {
+                $titre = $evenement->getTitre();
+                $this->notifier->notify(
+                    [$evenement->getCreateur()],
+                    TypeNotification::EVENEMENT_INSCRIPTION,
+                    $me,
+                    fn (int $n) => \sprintf('%s %s à « %s ».', Notifier::andOthers($me, $n), $n > 1 ? 'participent' : 'participe', $titre),
+                    '/evenements/' . $evenement->getId(),
+                    'inscriptions:' . $evenement->getId(),
+                );
+            }
         }
 
         $sync = $participation->isSynchronise() ? GoogleCalendarSync::STATUS_ADDED : $this->google->add($participation);
@@ -234,6 +276,12 @@ class EvenementController extends AbstractController
     }
 
     // ---------------------------------------------------------------------
+
+    /** @return Etudiant[] */
+    private function participants(Evenement $e): array
+    {
+        return array_map(fn (Participation $p) => $p->getEtudiant(), $e->getParticipations()->toArray());
+    }
 
     private function detail(Evenement $e, Etudiant $me): array
     {

@@ -23,7 +23,9 @@ Projet du module Dév. Web — Mastère MPDAM, 2026/2027.
 | 4 | Ressources pédagogiques (documents, liens, tags, likes, commentaires, recherche) | ✅ |
 | 5 | Discussion de groupe en temps réel (Mercure), « en train d'écrire… » | ✅ |
 | 6 | Événements (calendrier, inscriptions, places limitées) et synchronisation **Google Agenda** (OAuth 2.0) | ✅ |
-| 7+ | Notifications, déploiement | à venir |
+| 7 | Notifications en temps réel (messages, groupes, événements, ressources), regroupement, rappels, préférences | ✅ |
+| — | Recherche globale (barre du haut) : groupes, ressources, étudiants, événements | ✅ |
+| 8 | Déploiement en ligne | à venir |
 
 Diagrammes UML (cas d'utilisation et classes, par sprint) : [`docs/uml/`](docs/uml/).
 
@@ -134,7 +136,7 @@ npm run dev     # http://localhost:5173, l'API est relayée vers le Docker sur :
 docker compose run --rm php-test
 ```
 
-44 tests PHPUnit (base séparée `app_test`, jamais les vraies données) :
+53 tests PHPUnit (base séparée `app_test`, jamais les vraies données) :
 
 - **Auth** : inscription sans photo refusée, mot de passe haché + photo 400×400, connexion JWT, 401 sans token.
 - **Profil** : modification et nettoyage des compétences, données invalides (422), profil public sans email, validation réelle des images.
@@ -143,6 +145,8 @@ docker compose run --rm php-test
 - **Ressources** : document partagé et téléchargé par un autre membre, faux fichiers refusés (texte renommé .pdf, .exe, HTML, > 10 Mo), liens validés (`javascript:` et `ftp:` refusés), accès réservé aux membres, un seul like par étudiant, droits de suppression (auteur ou admin), recherche par mot-clé/tag/type, fichiers supprimés avec le groupe.
 - **Événements** : événement de groupe réservé aux membres, événement public visible par tous, organisateur inscrit automatiquement, dates invalides refusées (fin avant début, date passée, sans fuseau horaire, plus de 7 jours), inscription idempotente et places limitées (409 si complet), droits de modification/suppression (organisateur ou admin du groupe), période du calendrier et filtre « mes inscriptions », inscriptions annulées quand on quitte le groupe.
 - **Google Agenda** : URL de connexion (state, PKCE S256, scope limité `calendar.app.created`, cookie HttpOnly), callback refusé depuis un autre navigateur ou rejoué, accès agenda décoché refusé, jetons chiffrés en base, événement ajouté / mis à jour / retiré du calendrier « StudyConnect », déconnexion (calendrier supprimé, accès révoqué), Google en panne ou accès retiré sans bloquer l'application, calendrier supprimé par l'étudiant recréé.
+- **Notifications** : messages regroupés (« 3 nouveaux messages… ») et poussés sur le topic privé de l'étudiant, lus à l'ouverture de la discussion, notifications de groupe (nouveau membre, rôle d'admin, retrait, suppression), d'événement (nouveau, inscriptions regroupées, modification, annulation, aucun envoi pour un événement public), de ressource (partage, likes regroupés, commentaire, jamais pour ses propres actions), lecture/suppression limitées à ses notifications (404 sinon), préférences par catégorie, rappel unique 24 h avant un événement.
+- **Recherche globale** : groupes, ressources, étudiants (par compétence ou « prénom nom » dans les deux sens) et événements en un appel, ressources et événements limités à mes groupes, jamais l'email, requêtes trop courtes ignorées, limite respectée, jokers `%` et `_` échappés.
 - **Données de démo** : `app:demo-data` crée le jeu de données et peut être relancée sans doublon.
 
 Les tests ne contactent ni le hub Mercure ni Google : un enregistreur (`tests/Support/RecordingRealtimePublisher.php`) remplace la publication Mercure, et un faux Google (`tests/Support/FakeGoogleApi.php`, branché sur le `MockHttpClient` de Symfony) répond aux appels OAuth et Calendar comme le vrai service.
@@ -185,6 +189,12 @@ Toutes les routes sauf l'inscription, la connexion et le mot de passe oublié ex
 | POST | `/api/groupes/{id}/messages` | Envoyer un message (2000 car. max, 10 / 10 s) |
 | POST | `/api/groupes/{id}/ecrit` | Signal « en train d'écrire » (non enregistré) |
 | GET | `/api/mercure/auth` | Cookie d'abonnement Mercure (topics de mes groupes) |
+| GET | `/api/recherche?q=` | Recherche globale : `groupes`, `ressources` (mes groupes), `etudiants`, `evenements` à venir + `totaux` (`limit` ≤ 20, 2 caractères min.) |
+| GET | `/api/notifications` | Mes notifications (`page`, `limit`, `nonLues=1`) + nombre de non lues |
+| POST | `/api/notifications/{id}/lue` | Marquer une notification comme lue |
+| POST | `/api/notifications/tout-lire` | Tout marquer comme lu |
+| DELETE | `/api/notifications/{id}` | Supprimer une notification |
+| GET / PUT | `/api/notifications/preferences` | Catégories activées (`messages`, `groupes`, `evenements`, `ressources`) |
 | GET / POST | `/api/evenements` | Lister (`du`/`au` pour le calendrier, `groupe`, `mes=1`) / créer (groupe ou public) |
 | GET / PUT / DELETE | `/api/evenements/{id}` | Détail avec participants / modifier / supprimer (organisateur ou admin du groupe) |
 | POST / DELETE | `/api/evenements/{id}/participation` | « Je participe » (409 si complet) / « Je ne participe plus » |
@@ -232,6 +242,34 @@ study-connect/
 └── docker-compose.yml       php, nginx, database (MySQL 8), mercure, mailpit, php-test
 ```
 
+### Recherche globale
+
+- Barre du haut : résultats pendant la frappe, regroupés par section, mots trouvés surlignés ; **Ctrl + K** ou **/** pour y aller, ↑ ↓ pour choisir, Entrée pour ouvrir, Échap pour fermer.
+- Entrée sans sélection (ou l'icône loupe sur téléphone) → page `/recherche?q=…` avec tous les résultats par onglet.
+- Chaque mot doit correspondre (« sami php ») ; les étudiants sont trouvés par prénom, nom, compétence ou filière.
+- Mêmes règles que les modules : les ressources et les événements de groupe ne sortent que pour les membres.
+
+### Notifications (Sprint 7)
+
+```
+Action (message, adhésion, événement, ressource…) ──► Notifier ──► MySQL (table notification)
+                                                          └──► hub Mercure, topic privé /etudiants/{id} ──► cloche + alerte
+```
+
+| Catégorie | Quand | Qui est notifié |
+|---|---|---|
+| Messages | Nouveau message dans la discussion d'un groupe | Les autres membres (regroupé : « 3 nouveaux messages dans … ») |
+| Groupes | Nouveau membre / rôle d'admin transféré / retrait / groupe supprimé | Les admins / le nouvel admin / l'étudiant retiré / les membres |
+| Événements | Nouvel événement de groupe, inscription, modification, annulation, rappel 24 h avant | Les membres / l'organisateur (regroupé) / les participants |
+| Ressources | Ressource partagée, like, commentaire | Les membres / l'auteur (likes et commentaires regroupés) |
+
+- Jamais de notification pour sa propre action ; un événement **public** ne notifie personne (ce serait tous les étudiants).
+- Les notifications répétitives sont **regroupées** tant qu'elles ne sont pas lues (clé + compteur) au lieu d'empiler des lignes.
+- Ouvrir la discussion d'un groupe marque ses messages comme lus ; une notification qui concerne la page déjà ouverte est lue tout de suite (pas d'alerte).
+- Rappels : créés au premier chargement des notifications dans les 24 h qui précèdent l'événement (pas de tâche planifiée à installer).
+- Chaque étudiant peut **désactiver une catégorie** (page Notifications) : rien n'est alors enregistré ni envoyé.
+- Le nombre de non lues apparaît sur la cloche, dans le menu et dans le titre de l'onglet (« (3) StudyConnect »).
+
 ### Google Agenda (OAuth 2.0)
 
 ```
@@ -266,6 +304,7 @@ Sans configuration, les événements fonctionnent normalement : seule la carte �
 - Une branche par fonctionnalité : `git checkout -b feature/chat`.
 - Pull Request sur GitHub, relue par un autre membre avant la fusion.
 - Après un `git pull` : `docker compose up -d --build`, puis la commande de migration si de nouvelles migrations sont arrivées.
+- **Sprint 7** : `docker compose up -d --build` puis la migration (table `notification`).
 - **Sprint 6** : `docker compose up -d --build`, la migration, puis `app:demo-data` (ajoute 6 événements de démonstration). Google Agenda est optionnel (voir plus haut).
 - **Sprint 4** : si vous aviez installé le projet avant, ajoutez la ligne `MERCURE_JWT_SECRET=…` (32 caractères min.) dans votre `.env`, puis `docker compose up -d --build`, la migration et `app:demo-data`.
 

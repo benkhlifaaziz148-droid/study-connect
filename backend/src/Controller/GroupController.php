@@ -16,6 +16,8 @@ use App\Security\Voter\GroupVoter;
 use App\Service\GroupMembershipService;
 use App\Service\GroupPresenter;
 use App\Service\EvenementCleanup;
+use App\Service\Notifier;
+use App\Enum\TypeNotification;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -38,6 +40,7 @@ class GroupController extends AbstractController
         private readonly GroupMembershipService $service,
         private readonly GroupPresenter $presenter,
         private readonly EntityManagerInterface $em,
+        private readonly Notifier $notifier,
     ) {
     }
 
@@ -142,6 +145,9 @@ class GroupController extends AbstractController
 
         // Events are deleted by the database too, but must first leave the participants' Google Agenda.
         $evenements->beforeGroupDeleted($group);
+        $members = array_map(fn ($m) => $m->getEtudiant(), $this->memberships->findMembersOf($group));
+        $name = $group->getNom();
+        $admin = $this->getUser();
 
         // Memberships, messages and resources are deleted by the database (ON DELETE CASCADE);
         // the resource FILES must be deleted from the disk too.
@@ -154,6 +160,8 @@ class GroupController extends AbstractController
             $storage->delete($file);
         }
 
+        $this->notifier->notify($members, TypeNotification::GROUPE_SUPPRIME, $admin instanceof Etudiant ? $admin : null, \sprintf('Le groupe « %s » a été supprimé par son administrateur.', $name), '/groupes');
+
         return new Response(null, Response::HTTP_NO_CONTENT);
     }
 
@@ -165,6 +173,13 @@ class GroupController extends AbstractController
 
         return $this->rule(function () use ($group, $me) {
             $this->service->join($group, $me);
+            $this->notifier->notify(
+                array_map(fn ($m) => $m->getEtudiant(), array_filter($this->memberships->findMembersOf($group), fn ($m) => $m->isAdmin())),
+                TypeNotification::GROUPE_NOUVEAU_MEMBRE,
+                $me,
+                \sprintf('%s %s a rejoint « %s » (%d/%d membres).', $me->getPrenom(), $me->getNom(), $group->getNom(), $group->getMemberCount(), $group->getQuota()),
+                '/groupes/' . $group->getId(),
+            );
 
             return $this->json($this->presenter->detail($group, $me));
         });
@@ -195,6 +210,7 @@ class GroupController extends AbstractController
         return $this->rule(function () use ($group, $me, $target, $evenements) {
             $this->service->removeMember($group, $me, $target);
             $evenements->afterMemberLeft($group, $target);
+            $this->notifier->notify([$target], TypeNotification::GROUPE_RETIRE, $me, \sprintf('Vous avez été retiré du groupe « %s ».', $group->getNom()), '/groupes');
 
             return $this->json($this->presenter->detail($group, $me));
         });
@@ -210,6 +226,7 @@ class GroupController extends AbstractController
 
         return $this->rule(function () use ($group, $me, $target) {
             $this->service->transferAdmin($group, $me, $target);
+            $this->notifier->notify([$target], TypeNotification::GROUPE_ADMIN, $me, \sprintf('%s vous a nommé administrateur de « %s ».', $me->getPrenom(), $group->getNom()), '/groupes/' . $group->getId());
 
             return $this->json($this->presenter->detail($group, $me));
         });

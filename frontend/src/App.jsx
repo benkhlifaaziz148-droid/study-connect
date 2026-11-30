@@ -15,6 +15,9 @@ import RessourcesPage from "./pages/RessourcesPage.jsx";
 import RessourcePage from "./pages/RessourcePage.jsx";
 import EvenementsPage from "./pages/EvenementsPage.jsx";
 import EvenementPage from "./pages/EvenementPage.jsx";
+import NotificationsPage from "./pages/NotificationsPage.jsx";
+import SearchPage from "./pages/SearchPage.jsx";
+import NotificationsProvider from "./components/layout/NotificationsProvider.jsx";
 import AppLayout from "./components/layout/AppLayout.jsx";
 import CurrentUserProvider from "./components/layout/CurrentUserProvider.jsx";
 import { GuestRoute, ProtectedRoute } from "./components/ProtectedRoute.jsx";
@@ -55,7 +58,9 @@ export default function App() {
         element={
           <ProtectedRoute>
             <CurrentUserProvider>
-              <AppLayout />
+              <NotificationsProvider>
+                <AppLayout />
+              </NotificationsProvider>
             </CurrentUserProvider>
           </ProtectedRoute>
         }
@@ -74,6 +79,8 @@ export default function App() {
         <Route path="/ressources/:id" element={<RessourcePage />} />
         <Route path="/evenements" element={<EvenementsPage />} />
         <Route path="/evenements/:id" element={<EvenementPage />} />
+        <Route path="/notifications" element={<NotificationsPage />} />
+        <Route path="/recherche" element={<SearchPage />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/connexion" replace />} />

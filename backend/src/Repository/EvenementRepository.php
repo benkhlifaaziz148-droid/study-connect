@@ -73,6 +73,31 @@ class EvenementRepository extends ServiceEntityRepository
     }
 
     /**
+     * Global search: upcoming events I may see whose title, description or place match every word.
+     *
+     * @param int[] $myGroupIds
+     *
+     * @return array{items: Evenement[], total: int}
+     */
+    public function searchVisible(array $myGroupIds, string $query, int $limit = 5): array
+    {
+        $qb = $this->createQueryBuilder('e')
+            ->leftJoin('e.groupe', 'g')->addSelect('g')
+            ->where('e.groupe IS NULL OR IDENTITY(e.groupe) IN (:groups)')->setParameter('groups', $myGroupIds ?: [0])
+            ->andWhere('e.fin > :now')->setParameter('now', new \DateTimeImmutable('now', new \DateTimeZone('UTC')))
+            ->orderBy('e.debut', 'ASC');
+
+        foreach (EtudiantRepository::words($query) as $i => $word) {
+            $qb->andWhere("LOWER(e.titre) LIKE :w$i OR LOWER(e.description) LIKE :w$i OR LOWER(e.lieu) LIKE :w$i")
+                ->setParameter("w$i", '%' . addcslashes($word, '%_\\') . '%');
+        }
+
+        $total = (int) (clone $qb)->select('COUNT(e.id)')->resetDQLPart('orderBy')->getQuery()->getSingleScalarResult();
+
+        return ['items' => $qb->setMaxResults($limit)->getQuery()->getResult(), 'total' => $total];
+    }
+
+    /**
      * Upcoming events of a group (to clean up Google Agenda before the group is deleted).
      *
      * @return Evenement[]

@@ -42,11 +42,16 @@ final class ChatTest extends ApiTestCase
         self::assertSame('Sami', $msg['auteur']['prenom']);
         self::assertArrayNotHasKey('email', $msg['auteur']);
 
-        // Published once, privately, on this group's topic.
-        self::assertCount(1, RecordingRealtimePublisher::$published);
-        self::assertSame(RealtimePublisher::groupTopic($groupId), RecordingRealtimePublisher::$published[0]['topic']);
-        self::assertSame('message', RecordingRealtimePublisher::$published[0]['data']['type']);
-        self::assertSame($msg['id'], RecordingRealtimePublisher::$published[0]['data']['message']['id']);
+        // Published once, privately, on this group's topic (the other updates are personal notifications).
+        $onGroup = array_values(array_filter(RecordingRealtimePublisher::$published, fn ($p) => $p['topic'] === RealtimePublisher::groupTopic($groupId)));
+        self::assertCount(1, $onGroup);
+        self::assertSame('message', $onGroup[0]['data']['type']);
+        self::assertSame($msg['id'], $onGroup[0]['data']['message']['id']);
+        self::assertSame(
+            [RealtimePublisher::studentTopic($yasmineId)],
+            array_values(array_unique(array_column(array_filter(RecordingRealtimePublisher::$published, fn ($p) => ($p['data']['type'] ?? '') === 'notification'), 'topic'))),
+            'Only the other member gets notifications (join + message)',
+        );
 
         // The other member sees it in the history.
         [$status, $history] = $this->api('GET', "/api/groupes/$groupId/messages", null, $yasmine);

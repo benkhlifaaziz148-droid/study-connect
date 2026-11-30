@@ -62,6 +62,34 @@ class EtudiantRepository extends ServiceEntityRepository implements PasswordUpgr
         return $result;
     }
 
+    /**
+     * Global search (top bar): first name, last name, "prénom nom" / "nom prénom", skills, filière.
+     * Every word of the query must match (e.g. "sami php"). The student searching is excluded.
+     *
+     * @return array{items: Etudiant[], total: int}
+     */
+    public function search(string $query, Etudiant $exclude, int $limit = 5): array
+    {
+        $qb = $this->createQueryBuilder('e')
+            ->where('e != :me')->setParameter('me', $exclude)
+            ->orderBy('e.prenom', 'ASC')->addOrderBy('e.nom', 'ASC');
+
+        foreach (self::words($query) as $i => $word) {
+            $qb->andWhere("LOWER(e.prenom) LIKE :w$i OR LOWER(e.nom) LIKE :w$i OR LOWER(e.competences) LIKE :w$i OR LOWER(e.filiere) LIKE :w$i")
+                ->setParameter("w$i", '%' . addcslashes($word, '%_\\') . '%');
+        }
+
+        $total = (int) (clone $qb)->select('COUNT(e.id)')->resetDQLPart('orderBy')->getQuery()->getSingleScalarResult();
+
+        return ['items' => $qb->setMaxResults($limit)->getQuery()->getResult(), 'total' => $total];
+    }
+
+    /** @return string[] lowercase words, 5 max */
+    public static function words(string $query): array
+    {
+        return \array_slice(array_values(array_filter(preg_split('/\s+/u', mb_strtolower(trim($query))) ?: [])), 0, 5);
+    }
+
     /** Lets Symfony re-hash a password automatically when the hashing algorithm improves. */
     public function upgradePassword(PasswordAuthenticatedUserInterface $user, string $newHashedPassword): void
     {
