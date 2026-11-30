@@ -1,0 +1,42 @@
+@startuml sprint1-cas-utilisation
+!include _style.iuml
+title Sprint 1 — Authentification : diagramme de cas d'utilisation
+left to right direction
+
+actor "Visiteur" as Visiteur
+actor "Étudiant" as Etudiant
+actor "Service d'email\n(Symfony Mailer)" as Mailer <<système>>
+
+rectangle "StudyConnect — Module Authentification" {
+  usecase "S'inscrire" as UC_Inscrire
+  usecase "Téléverser et recadrer\nsa photo de profil\n(obligatoire)" as UC_Photo
+  usecase "Valider les données\n(email unique, mot de passe\nrobuste, filière, année)" as UC_Valider
+  usecase "Se connecter" as UC_Connecter
+  usecase "Générer le token JWT" as UC_JWT
+  usecase "Demander la réinitialisation\ndu mot de passe" as UC_Oubli
+  usecase "Envoyer le lien de\nréinitialisation (30 min)" as UC_Lien
+  usecase "Réinitialiser\nle mot de passe" as UC_Reset
+  usecase "Se déconnecter" as UC_Deconnecter
+  usecase "Consulter son\ntableau de bord" as UC_Dashboard
+}
+
+Visiteur --> UC_Inscrire
+Visiteur --> UC_Connecter
+Visiteur --> UC_Oubli
+Visiteur --> UC_Reset
+
+Etudiant --> UC_Deconnecter
+Etudiant --> UC_Dashboard
+
+UC_Inscrire ..> UC_Photo : <<include>>
+UC_Inscrire ..> UC_Valider : <<include>>
+UC_Connecter ..> UC_JWT : <<include>>
+UC_Oubli ..> UC_Lien : <<include>>
+UC_Lien --> Mailer
+UC_Reset ..> UC_Oubli : <<extend>>
+
+note right of UC_Deconnecter
+  JWT sans état : la déconnexion
+  supprime le token côté navigateur
+end note
+@enduml

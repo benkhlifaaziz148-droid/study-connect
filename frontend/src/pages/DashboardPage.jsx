@@ -5,6 +5,9 @@ import { groupSuggestions, joinGroup } from "../api/groups.js";
 import { parseApiError } from "../api/client.js";
 import { groupColor, groupFiliereLabel, longDate } from "../utils/labels.js";
 import MemberDots from "../components/groups/MemberDots.jsx";
+import RessourceItem from "../components/ressources/RessourceItem.jsx";
+import ShareRessourceModal from "../components/ressources/ShareRessourceModal.jsx";
+import { searchRessources } from "../api/ressources.js";
 import { CheckIcon, PlusIcon, UploadIcon, UsersIcon } from "../components/Icons.jsx";
 import "./DashboardPage.css";
 
@@ -24,6 +27,9 @@ export default function DashboardPage() {
   const [suggestions, setSuggestions] = useState(null);
   const [joining, setJoining] = useState(null);
   const [notice, setNotice] = useState(null);
+  const [recent, setRecent] = useState(null);
+  const [sharing, setSharing] = useState(false);
+  const [shared, setShared] = useState("");
 
   const steps = profileSteps(user);
   const done = steps.filter((s) => s.done).length;
@@ -35,6 +41,13 @@ export default function DashboardPage() {
       .then(setSuggestions)
       .catch(() => setSuggestions([]));
   }, []);
+
+  // "Ressources récentes dans vos groupes" (3 latest), reloaded after sharing.
+  useEffect(() => {
+    searchRessources({ limit: 3 })
+      .then((d) => setRecent(d.items))
+      .catch(() => setRecent([]));
+  }, [shared]);
 
   const onJoin = async (group) => {
     setJoining(group.id);
@@ -65,7 +78,7 @@ export default function DashboardPage() {
           </p>
         </div>
         <div className="dash__cta">
-          <button type="button" className="btn dash__btn-outline" disabled title="Bientôt disponible">
+          <button type="button" className="btn dash__btn-outline" onClick={() => setSharing(true)}>
             <UploadIcon width={14} height={14} />
             Partager une ressource
           </button>
@@ -155,6 +168,39 @@ export default function DashboardPage() {
           )}
         </section>
 
+        <section className="dash__card">
+          <div className="dash__card-head">
+            <h2>Ressources récentes dans vos groupes</h2>
+            <Link to="/ressources">Toutes les ressources</Link>
+          </div>
+          {shared && <p className="dash__shared">{shared}</p>}
+          {recent === null ? (
+            <p className="dash__muted" role="status">
+              <span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />
+              Chargement…
+            </p>
+          ) : recent.length === 0 ? (
+            <div className="dash__empty">
+              <span className="dash__empty-icon" aria-hidden="true">
+                <UploadIcon width={20} height={20} />
+              </span>
+              <p>
+                <strong>Aucune ressource pour le moment</strong>
+                {myGroups.length > 0 ? "Partagez un cours ou un lien utile avec votre groupe." : "Rejoignez un groupe pour voir ses ressources."}
+              </p>
+            </div>
+          ) : (
+            recent.map((r) => (
+              <RessourceItem
+                key={r.id}
+                ressource={r}
+                compact
+                onChange={(u) => setRecent((list) => list.map((x) => (x.id === u.id ? u : x)))}
+              />
+            ))
+          )}
+        </section>
+
         {done < steps.length && (
           <section className="dash__card">
             <div className="dash__card-head">
@@ -184,6 +230,16 @@ export default function DashboardPage() {
           </section>
         )}
       </div>
+
+      {sharing && (
+        <ShareRessourceModal
+          onClose={() => setSharing(false)}
+          onShared={(created) => {
+            setSharing(false);
+            setShared(`« ${created.titre} » a été partagé dans ${created.groupe.nom}.`);
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -164,3 +164,35 @@ export const UploadIcon = (props) => (
     <path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
   </svg>
 );
+
+export const HeartIcon = ({ filled = false, ...props }) => (
+  <svg {...base} fill={filled ? "currentColor" : "none"} {...props}>
+    <path d="M12 20s-7-4.4-9-9a4.7 4.7 0 0 1 9-3 4.7 4.7 0 0 1 9 3c-2 4.6-9 9-9 9Z" />
+  </svg>
+);
+
+export const CommentIcon = (props) => (
+  <svg {...base} {...props}>
+    <path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-7l-4 3v-3H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" />
+  </svg>
+);
+
+export const DownloadIcon = (props) => (
+  <svg {...base} {...props}>
+    <path d="M12 4v11M7 10l5 5 5-5" />
+    <path d="M4 18v1a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1" />
+  </svg>
+);
+
+export const ExternalLinkIcon = (props) => (
+  <svg {...base} {...props}>
+    <path d="M14 4h6v6M20 4l-9 9" />
+    <path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
+  </svg>
+);
+
+export const TrashIcon = (props) => (
+  <svg {...base} {...props}>
+    <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12M9 7V4h6v3" />
+  </svg>
+);

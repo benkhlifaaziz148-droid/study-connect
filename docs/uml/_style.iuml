@@ -1,0 +1,30 @@
+' Style commun à tous les diagrammes StudyConnect (couleurs de la charte : bleu nuit + jaune)
+skinparam shadowing false
+skinparam defaultFontName "Arial"
+skinparam defaultFontSize 13
+skinparam roundCorner 10
+skinparam ArrowColor #1C2260
+skinparam ArrowFontColor #1C2260
+skinparam ArrowFontSize 11
+skinparam ActorBorderColor #1C2260
+skinparam ActorBackgroundColor #FCD34D
+skinparam ActorFontColor #1C2260
+skinparam UsecaseBorderColor #1C2260
+skinparam UsecaseBackgroundColor #FFFFFF
+skinparam UsecaseFontColor #1B2250
+skinparam RectangleBorderColor #1C2260
+skinparam RectangleFontColor #1C2260
+skinparam RectangleFontStyle bold
+skinparam ClassBorderColor #1C2260
+skinparam ClassBackgroundColor #FFFFFF
+skinparam ClassHeaderBackgroundColor #FCD34D
+skinparam ClassFontColor #1C2260
+skinparam ClassFontStyle bold
+skinparam ClassAttributeFontColor #1B2250
+skinparam StereotypeFontColor #5C6490
+skinparam NoteBackgroundColor #FDF3C4
+skinparam NoteBorderColor #E0C060
+skinparam classAttributeIconSize 0
+skinparam TitleFontSize 18
+skinparam TitleFontColor #1C2260
+hide circle

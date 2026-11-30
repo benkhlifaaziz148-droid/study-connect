@@ -22,3 +22,7 @@
 Thumbs.db
 .idea/
 .vscode/
+
+# Database dumps (real emails + password hashes): share privately, never on GitHub
+/*.sql
+/backend/storage/

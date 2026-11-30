@@ -1,0 +1,69 @@
+@startuml sprint5-classes
+!include _style.iuml
+title Sprint 5 — Discussion en temps réel : diagramme de classes
+
+class Etudiant {
+  - id : int
+  - nom : string
+  - prenom : string
+  - photo : string
+  --
+  + envoyerMessage(groupe : Group, contenu : string) : Message
+  + signalerEcriture(groupe : Group) : void
+}
+
+class Group {
+  - id : int
+  - nom : string
+  --
+  + getMessages(avant : int, apres : int, limite : int) : Message[]
+  + getDernierMessage() : Message [0..1]
+}
+
+class Membership {
+  - role : GroupRole
+  - joinedAt : DateTime
+}
+
+class Message {
+  - id : int
+  - contenu : string {≤ 2000 car., texte brut}
+  - createdAt : DateTime
+}
+
+class RealtimePublisher <<service>> {
+  + {static} groupTopic(groupId : int) : string
+  + {static} studentTopic(etudiantId : int) : string
+  + publier(topic : string, donnees : array) : bool
+}
+
+class HubMercure <<système externe>> {
+  + publier(update : Update) : void
+  + diffuser(topic : string) : flux SSE
+}
+
+class GroupVoter <<Voter Symfony>> {
+  + CHAT
+  --
+  # voteOnAttribute(attribut, groupe, token) : bool
+}
+
+Group "1" *-- "0..*" Message : discussion
+Etudiant "0..1" -- "0..*" Message : écrit >
+Etudiant "1" -- "0..*" Membership
+Group "1" *-- "1..*" Membership
+RealtimePublisher ..> HubMercure : <<publie (privé)>>
+GroupVoter ..> Membership : <<membre ?>>
+
+note bottom of Message
+  Auteur supprimé → message conservé,
+  affiché « Ancien membre » (SET NULL).
+  Groupe supprimé → messages supprimés.
+end note
+
+note right of HubMercure
+  Le navigateur reçoit uniquement les topics
+  listés dans son cookie mercureAuthorization
+  (JWT HttpOnly) : ses propres groupes.
+end note
+@enduml

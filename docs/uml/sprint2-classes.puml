@@ -1,0 +1,56 @@
+@startuml sprint2-classes
+!include _style.iuml
+title Sprint 2 — Profil utilisateur : diagramme de classes
+
+class Etudiant {
+  - id : int
+  - nom : string
+  - prenom : string
+  - email : string {unique, privé}
+  - motDePasse : string {haché}
+  - photo : string {400×400}
+  - biographie : string [0..1] {≤ 500 car.}
+  - competences : string[] {≤ 15, ≤ 30 car.}
+  - createdAt : DateTime {« membre depuis »}
+  --
+  + consulterProfil() : Etudiant
+  + consulterProfilPublic(id : int) : Etudiant {sans email}
+  + modifierProfil(prenom, nom, filiere, annee, biographie, competences) : void
+  + changerPhoto(image : Fichier) : void
+}
+
+enum Filiere <<enumeration>> {
+  DSI
+  SEM
+  RESEAU
+  MPDAM
+  BI
+  IDERIA
+}
+
+enum Annee <<enumeration>> {
+  L1
+  L2
+  L3
+  M1
+  M2
+}
+
+class PhotoStorage <<service>> {
+  + {static} SIZE : int = 400
+  --
+  + valider(fichier) : string [0..1] {JPG/PNG/WEBP, ≤ 5 Mo,\n≥ 100 px, ≤ 25 Mpx}
+  + stocker(fichier) : string {chemin /uploads/photos/<uuid>.jpg}
+  + supprimer(chemin : string) : void
+}
+
+Etudiant "0..*" --> "1" Filiere : filière
+Etudiant "0..*" --> "1" Annee : année
+Etudiant ..> PhotoStorage : <<utilise>>
+
+note right of Etudiant
+  Les compétences sont nettoyées :
+  espaces retirés, doublons supprimés
+  (« react » = « React »).
+end note
+@enduml

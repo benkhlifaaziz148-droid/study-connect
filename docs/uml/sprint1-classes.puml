@@ -1,0 +1,57 @@
+@startuml sprint1-classes
+!include _style.iuml
+title Sprint 1 — Authentification : diagramme de classes
+
+class Etudiant {
+  - id : int
+  - nom : string
+  - prenom : string
+  - email : string {unique}
+  - motDePasse : string {haché bcrypt/argon2}
+  - photo : string {400×400, obligatoire}
+  - biographie : string [0..1]
+  - competences : string[]
+  --
+  + sInscrire(donnees, photo) : void
+  + seConnecter(email : string, motDePasse : string) : string {token JWT}
+  + seDeconnecter() : void
+  + demanderReinitialisation(email : string) : void
+  + reinitialiserMotDePasse(token : string, nouveau : string) : void
+}
+
+enum Filiere <<enumeration>> {
+  DSI
+  SEM
+  RESEAU
+  MPDAM
+  BI
+  IDERIA
+}
+
+enum Annee <<enumeration>> {
+  L1
+  L2
+  L3
+  M1
+  M2
+}
+
+class ResetPasswordToken {
+  - id : int
+  - tokenHash : string {SHA-256, unique}
+  - expiresAt : DateTime {création + 30 min}
+  - createdAt : DateTime
+  --
+  + isExpired() : bool
+}
+
+Etudiant "0..*" --> "1" Filiere : filière
+Etudiant "0..*" --> "1" Annee : année
+Etudiant "1" -- "0..*" ResetPasswordToken : demande >
+
+note bottom of ResetPasswordToken
+  Usage unique : supprimé après la
+  réinitialisation. Seul le hash est
+  stocké, le token est dans l'email.
+end note
+@enduml

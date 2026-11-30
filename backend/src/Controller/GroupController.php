@@ -10,6 +10,8 @@ use App\Exception\GroupRuleException;
 use App\Repository\EtudiantRepository;
 use App\Repository\GroupRepository;
 use App\Repository\MembershipRepository;
+use App\Repository\RessourceRepository;
+use App\Service\RessourceFileStorage;
 use App\Security\Voter\GroupVoter;
 use App\Service\GroupMembershipService;
 use App\Service\GroupPresenter;
@@ -132,13 +134,21 @@ class GroupController extends AbstractController
 
     /** DELETE /api/groupes/{id} — admin only. Memberships are deleted with the group. */
     #[Route('/{id}', name: 'api_groupes_delete', requirements: ['id' => '\d+'], methods: ['DELETE'])]
-    public function delete(int $id): Response
+    public function delete(int $id, RessourceRepository $ressources, RessourceFileStorage $storage): Response
     {
         $group = $this->find($id);
         $this->denyAccessUnlessGranted(GroupVoter::DELETE, $group, "Seul l'administrateur du groupe peut le supprimer.");
 
+        // Memberships, messages and resources are deleted by the database (ON DELETE CASCADE);
+        // the resource FILES must be deleted from the disk too.
+        $files = $ressources->filePathsOfGroup($group);
+
         $this->em->remove($group);
         $this->em->flush();
+
+        foreach ($files as $file) {
+            $storage->delete($file);
+        }
 
         return new Response(null, Response::HTTP_NO_CONTENT);
     }

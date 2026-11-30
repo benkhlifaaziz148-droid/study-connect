@@ -1,0 +1,79 @@
+@startuml sprint4-classes
+!include _style.iuml
+title Sprint 4 — Ressources pédagogiques : diagramme de classes
+
+class Etudiant {
+  - id : int
+  - nom : string
+  - prenom : string
+  - photo : string
+  --
+  + partagerRessource(groupe, titre, description, fichier | url, tags) : Ressource
+  + aimer(ressource : Ressource) : void
+  + commenter(ressource : Ressource, contenu : string) : Commentaire
+}
+
+class Group {
+  - id : int
+  - nom : string
+  - quota : int
+  --
+  + getRessources() : Ressource[]
+}
+
+class Ressource {
+  - id : int
+  - titre : string {≤ 150 car.}
+  - description : string [0..1]
+  - type : TypeRessource
+  - url : string [0..1] {si LIEN}
+  - nomFichier : string [0..1] {si DOCUMENT}
+  - cheminFichier : string [0..1] {volume Docker privé}
+  - mimeType : string [0..1]
+  - taille : int [0..1] {octets, ≤ 10 Mo}
+  - tags : string[]
+  - createdAt : DateTime
+  --
+  + getNombreLikes() : int
+  + getNombreCommentaires() : int
+  + estAimeePar(etudiant : Etudiant) : bool
+  + telecharger() : Fichier
+}
+
+enum TypeRessource <<enumeration>> {
+  DOCUMENT
+  LIEN
+}
+
+class Like {
+  - id : int
+  - createdAt : DateTime
+}
+
+class Commentaire {
+  - id : int
+  - contenu : string {≤ 1000 car.}
+  - createdAt : DateTime
+  --
+  + supprimer() : void
+}
+
+Group "1" *-- "0..*" Ressource : contient
+Etudiant "1" -- "0..*" Ressource : partage >
+Ressource "0..*" --> "1" TypeRessource : type
+Ressource "1" *-- "0..*" Like : likes
+Etudiant "1" -- "0..*" Like : aime >
+Ressource "1" *-- "0..*" Commentaire : commentaires
+Etudiant "1" -- "0..*" Commentaire : écrit >
+
+note right of Like
+  Contrainte UNIQUE (etudiant, ressource) :
+  un seul like par étudiant et par ressource.
+end note
+
+note bottom of Ressource
+  DOCUMENT : PDF, DOCX, PPTX, ZIP, JPG, PNG
+  (type MIME réel vérifié côté serveur).
+  LIEN : URL http(s) validée.
+end note
+@enduml

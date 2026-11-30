@@ -11,8 +11,8 @@ FROM php:8.3-fpm AS base
 COPY --from=mlocati/php-extension-installer:2 /usr/bin/install-php-extensions /usr/local/bin/
 RUN install-php-extensions pdo_mysql intl zip opcache gd
 
-# Uploads (profile photos): allow up to 6 MB per request.
-RUN printf "upload_max_filesize=6M\npost_max_size=8M\n" > /usr/local/etc/php/conf.d/uploads.ini
+# Uploads: profile photos (5 MB) and shared resources (10 MB) — the app enforces the real limits.
+RUN printf "upload_max_filesize=11M\npost_max_size=12M\n" > /usr/local/etc/php/conf.d/uploads.ini
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
@@ -24,7 +24,7 @@ ENV APP_ENV=test
 COPY composer.json composer.lock symfony.lock ./
 RUN composer install --no-scripts --no-autoloader --no-interaction --prefer-dist
 COPY . .
-RUN composer dump-autoload --optimize && mkdir -p var public/uploads/photos
+RUN composer dump-autoload --optimize && mkdir -p var public/uploads/photos storage/ressources
 CMD ["php", "bin/phpunit"]
 
 # ---------- prod (default, last stage) ----------
@@ -39,9 +39,9 @@ COPY . .
 # Build the prod cache now, owned by www-data (the php-fpm user), so the app never has to
 # create it at runtime with the wrong owner.
 RUN composer dump-autoload --no-dev --optimize --classmap-authoritative \
-    && mkdir -p var public/uploads/photos \
+    && mkdir -p var public/uploads/photos storage/ressources \
     && APP_ENV=prod APP_DEBUG=0 php bin/console cache:warmup \
-    && chown -R www-data:www-data var config/jwt public/uploads
+    && chown -R www-data:www-data var config/jwt public/uploads storage
 
 # php-fpm listens on port 9000; nginx forwards /api requests to php:9000.
 EXPOSE 9000

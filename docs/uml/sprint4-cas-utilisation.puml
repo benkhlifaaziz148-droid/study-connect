@@ -1,0 +1,54 @@
+@startuml sprint4-cas-utilisation
+!include _style.iuml
+title Sprint 4 — Ressources pédagogiques : diagramme de cas d'utilisation
+left to right direction
+
+actor "Membre du groupe" as Membre
+actor "Auteur de la\nressource" as Auteur
+actor "Administrateur\ndu groupe" as Admin
+
+Auteur --|> Membre
+Admin --|> Membre
+
+rectangle "StudyConnect — Module Ressources" {
+  usecase "Partager un document\n(PDF, DOCX, PPTX, ZIP, image)" as UC_Document
+  usecase "Vérifier le type MIME\net la taille (≤ 10 Mo)" as UC_Mime
+  usecase "Partager un lien web" as UC_Lien
+  usecase "Valider l'URL" as UC_Url
+  usecase "Associer des tags\n(#Symfony, #Examen…)" as UC_Tags
+  usecase "Consulter les ressources\ndu groupe" as UC_Consulter
+  usecase "Rechercher des ressources\n(titre, description, tags)" as UC_Rechercher
+  usecase "Paginer les résultats" as UC_Paginer
+  usecase "Télécharger un document" as UC_Telecharger
+  usecase "Aimer / ne plus aimer\nune ressource" as UC_Like
+  usecase "Commenter une ressource" as UC_Commenter
+  usecase "Supprimer une ressource" as UC_Supprimer
+  usecase "Supprimer un commentaire" as UC_SupprCommentaire
+}
+
+Membre --> UC_Document
+Membre --> UC_Lien
+Membre --> UC_Consulter
+Membre --> UC_Rechercher
+Membre --> UC_Telecharger
+Membre --> UC_Like
+Membre --> UC_Commenter
+
+Auteur --> UC_Supprimer
+Auteur --> UC_SupprCommentaire
+Admin --> UC_Supprimer
+Admin --> UC_SupprCommentaire
+
+UC_Document ..> UC_Mime : <<include>>
+UC_Lien ..> UC_Url : <<include>>
+UC_Tags ..> UC_Document : <<extend>>
+UC_Tags ..> UC_Lien : <<extend>>
+UC_Rechercher ..> UC_Paginer : <<include>>
+
+note bottom of UC_Telecharger
+  Les fichiers sont stockés dans un volume
+  Docker hors du dossier public : le
+  téléchargement passe par l'API et
+  vérifie que l'étudiant est membre.
+end note
+@enduml

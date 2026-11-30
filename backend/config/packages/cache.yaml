@@ -17,3 +17,8 @@ framework:
         # Namespaced pools use the above "app" backend by default
         #pools:
             #my.dedicated.cache: null
+
+        # Counters of the chat anti-spam (RateLimiter). Emptied at the start of each test (ApiTestCase).
+        pools:
+            cache.rate_limiter:
+                adapter: cache.app

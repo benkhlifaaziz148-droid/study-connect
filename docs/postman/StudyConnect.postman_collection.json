@@ -46,6 +46,14 @@
     {
       "key": "membreId",
       "value": ""
+    },
+    {
+      "key": "ressourceId",
+      "value": ""
+    },
+    {
+      "key": "commentaireId",
+      "value": ""
     }
   ],
   "item": [
@@ -732,6 +740,495 @@
               "script": {
                 "exec": [
                   "pm.test(\"404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Ressources (Sprint 4)",
+      "description": "Module 5 – ressources pédagogiques. Réservé aux membres du groupe (403 sinon). Fichiers : PDF, DOCX, PPTX, ZIP, JPG, PNG, WEBP, 10 Mo max, type réel vérifié. Les fichiers sont privés : téléchargement uniquement via l’API.",
+      "item": [
+        {
+          "name": "Partager un document (multipart)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/groupes/{{groupeId}}/ressources",
+            "description": "Choisissez un fichier dans le champ « fichier ». 422 si le contenu ne correspond pas à l’extension (ex. texte renommé .pdf).",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "titre",
+                  "value": "Cours Symfony 7, chapitre 4 : Doctrine ORM",
+                  "type": "text"
+                },
+                {
+                  "key": "description",
+                  "value": "Entités, relations et migrations.",
+                  "type": "text"
+                },
+                {
+                  "key": "type",
+                  "value": "DOCUMENT",
+                  "type": "text"
+                },
+                {
+                  "key": "tags[]",
+                  "value": "Symfony",
+                  "type": "text"
+                },
+                {
+                  "key": "tags[]",
+                  "value": "Doctrine",
+                  "type": "text"
+                },
+                {
+                  "key": "fichier",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) pm.collectionVariables.set(\"ressourceId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Partager un lien",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/groupes/{{groupeId}}/ressources",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titre\": \"Documentation officielle Symfony\",\n  \"type\": \"LIEN\",\n  \"url\": \"https://symfony.com/doc/current/index.html\",\n  \"tags\": [\n    \"Symfony\",\n    \"Doc\"\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"ressourceId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lien invalide (422)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/groupes/{{groupeId}}/ressources",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"titre\":\"Lien dangereux\",\"type\":\"LIEN\",\"url\":\"javascript:alert(1)\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"422\", () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ressources d’un groupe",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/groupes/{{groupeId}}/ressources?page=1&limit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "groupes",
+                "{{groupeId}}",
+                "ressources"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechercher dans mes groupes",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/ressources?q=symfony&tag=Doc&type=LIEN&page=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ressources"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "symfony",
+                  "description": "titre, description ou tags"
+                },
+                {
+                  "key": "tag",
+                  "value": "Doc",
+                  "description": "tag exact (# et casse ignorés)"
+                },
+                {
+                  "key": "type",
+                  "value": "LIEN",
+                  "description": "DOCUMENT | LIEN"
+                },
+                {
+                  "key": "groupe",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Réponse : { items, total, page, pages }."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Détail (avec commentaires)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/ressources/{{ressourceId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Télécharger le fichier",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/ressources/{{ressourceId}}/telecharger",
+            "description": "Pièce jointe avec le nom d’origine (documents uniquement, 404 pour un lien)."
+          }
+        },
+        {
+          "name": "Aimer",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/ressources/{{ressourceId}}/like",
+            "description": "Idempotent : { likes, aimeParMoi }."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ne plus aimer",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/ressources/{{ressourceId}}/like"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Commenter",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/ressources/{{ressourceId}}/commentaires",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"contenu\":\"Merci, très clair !\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"commentaireId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Supprimer un commentaire",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/commentaires/{{commentaireId}}",
+            "description": "Auteur du commentaire ou administrateur du groupe (403 sinon)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Supprimer la ressource",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/ressources/{{ressourceId}}",
+            "description": "Auteur ou administrateur du groupe. Le fichier est supprimé du disque."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Discussion (Sprint 5)",
+      "description": "Module 4 – chat temps réel. Réservé aux membres du groupe (403 sinon). Les messages sont publiés sur le hub Mercure ; le navigateur les reçoit via EventSource sur /.well-known/mercure (cookie mercureAuthorization).",
+      "item": [
+        {
+          "name": "Mes discussions (boîte de réception)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/conversations",
+            "description": "Un élément par groupe dont je suis membre, avec le dernier message, activité la plus récente d’abord."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Historique (30 derniers)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/groupes/{{groupeId}}/messages?limit=30",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "groupes",
+                "{{groupeId}}",
+                "messages"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "30"
+                },
+                {
+                  "key": "avant",
+                  "value": "",
+                  "disabled": true,
+                  "description": "id : messages plus anciens"
+                },
+                {
+                  "key": "apres",
+                  "value": "",
+                  "disabled": true,
+                  "description": "id : messages manqués après une déconnexion"
+                }
+              ]
+            },
+            "description": "Réponse : { items (du plus ancien au plus récent), hasMore, topic }."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Envoyer un message",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/groupes/{{groupeId}}/messages",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "2000 caractères max. 10 messages / 10 s par étudiant (429 au-delà).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contenu\": \"Bonjour l’équipe ! On se retrouve jeudi pour avancer ?\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Message vide (422)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/groupes/{{groupeId}}/messages",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"contenu\":\"   \"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"422\", () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "« En train d’écrire »",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/groupes/{{groupeId}}/ecrit",
+            "description": "204. Publié aux autres membres, jamais enregistré (1 signal / 2 s)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Autorisation Mercure (cookie)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/mercure/auth",
+            "description": "Pose le cookie HttpOnly mercureAuthorization, limité aux topics de mes groupes. Réponse : { hubUrl, topics }."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200 + topics\", () => { pm.response.to.have.status(200); pm.expect(pm.response.json().topics).to.be.an(\"array\"); });"
                 ]
               }
             }

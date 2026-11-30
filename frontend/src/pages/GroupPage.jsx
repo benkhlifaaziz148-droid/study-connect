@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import Avatar from "../components/profile/Avatar.jsx";
 import MemberDots from "../components/groups/MemberDots.jsx";
 import ConfirmModal from "../components/ConfirmModal.jsx";
-import { ArrowLeftIcon, CalendarIcon, PencilIcon, UsersIcon } from "../components/Icons.jsx";
+import { ArrowLeftIcon, CalendarIcon, FileIcon, MessageIcon, PencilIcon, UsersIcon } from "../components/Icons.jsx";
 import { deleteGroup, getGroup, joinGroup, leaveGroup, removeMember, transferAdmin } from "../api/groups.js";
 import { parseApiError } from "../api/client.js";
 import { useCurrentUser } from "../context/currentUser.js";
@@ -183,6 +183,18 @@ export default function GroupPage() {
               {busy && <span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />}
               {full ? "Groupe complet" : "Rejoindre"}
             </button>
+          )}
+          {group.estMembre && (
+            <div className="gpage__member-links">
+              <Link to={`/groupes/${group.id}/discussion`} className="btn gpage__primary">
+                <MessageIcon width={14} height={14} />
+                Discussion
+              </Link>
+              <Link to={`/ressources?groupe=${group.id}`} className="btn gpage__secondary">
+                <FileIcon width={14} height={14} />
+                Ressources
+              </Link>
+            </div>
           )}
           {group.estMembre && (
             <button type="button" className="btn gpage__secondary" disabled={busy} onClick={askLeave}>

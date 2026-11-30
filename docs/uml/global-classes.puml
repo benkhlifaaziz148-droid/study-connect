@@ -1,0 +1,131 @@
+@startuml global-classes
+!include _style.iuml
+title StudyConnect — diagramme de classes global (sprints 1 à 5)
+
+package "Sprint 1–2 : Authentification et profil" {
+  class Etudiant {
+    - id : int
+    - nom : string
+    - prenom : string
+    - email : string {unique}
+    - motDePasse : string {haché}
+    - photo : string
+    - biographie : string [0..1]
+    - competences : string[]
+    - createdAt : DateTime
+    --
+    + sInscrire() : void
+    + seConnecter(email, motDePasse) : string
+    + seDeconnecter() : void
+    + reinitialiserMotDePasse() : void
+    + modifierProfil() : void
+    + changerPhoto(image) : void
+  }
+
+  class ResetPasswordToken {
+    - tokenHash : string
+    - expiresAt : DateTime
+    - createdAt : DateTime
+    --
+    + isExpired() : bool
+  }
+
+  enum Filiere <<enumeration>> {
+    DSI
+    SEM
+    RESEAU
+    MPDAM
+    BI
+    IDERIA
+  }
+
+  enum Annee <<enumeration>> {
+    L1
+    L2
+    L3
+    M1
+    M2
+  }
+}
+
+package "Sprint 3 : Groupes de travail" {
+  class Group {
+    - id : int
+    - nom : string
+    - description : string [0..1]
+    - filiere : Filiere [0..1]
+    - quota : int
+    - tags : string[]
+    - createdAt : DateTime
+    --
+    + estComplet() : bool
+    + getStatut() : string
+  }
+
+  class Membership {
+    - role : GroupRole
+    - joinedAt : DateTime
+  }
+
+  enum GroupRole <<enumeration>> {
+    ADMIN
+    MEMBRE
+  }
+}
+
+package "Sprint 4 : Ressources (conception)" {
+  class Ressource {
+    - titre : string
+    - description : string [0..1]
+    - type : TypeRessource
+    - url : string [0..1]
+    - cheminFichier : string [0..1]
+    - mimeType : string [0..1]
+    - taille : int [0..1]
+    - tags : string[]
+    - createdAt : DateTime
+  }
+
+  enum TypeRessource <<enumeration>> {
+    DOCUMENT
+    LIEN
+  }
+
+  class Like {
+    - createdAt : DateTime
+  }
+
+  class Commentaire {
+    - contenu : string
+    - createdAt : DateTime
+  }
+}
+
+package "Sprint 5 : Discussion" {
+  class Message {
+    - contenu : string
+    - createdAt : DateTime
+  }
+}
+
+Etudiant "0..*" --> "1" Filiere : filière
+Etudiant "0..*" --> "1" Annee : année
+Etudiant "1" -- "0..*" ResetPasswordToken
+
+Etudiant "0..1" -- "0..*" Group : crée >
+Etudiant "1" -- "0..*" Membership
+Group "1" *-- "1..*" Membership
+Membership "0..*" --> "1" GroupRole
+Group "0..*" --> "0..1" Filiere : cible
+
+Group "1" *-- "0..*" Ressource
+Etudiant "1" -- "0..*" Ressource : partage >
+Ressource "0..*" --> "1" TypeRessource
+Ressource "1" *-- "0..*" Like
+Etudiant "1" -- "0..*" Like
+Ressource "1" *-- "0..*" Commentaire
+Etudiant "1" -- "0..*" Commentaire
+
+Group "1" *-- "0..*" Message
+Etudiant "0..1" -- "0..*" Message : écrit >
+@enduml

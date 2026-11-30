@@ -3,3 +3,4 @@ var/
 .env.local
 .env.*.local
 .git/
+storage/

@@ -1,0 +1,32 @@
+@startuml sprint2-cas-utilisation
+!include _style.iuml
+title Sprint 2 — Profil utilisateur : diagramme de cas d'utilisation
+left to right direction
+
+actor "Étudiant" as Etudiant
+
+rectangle "StudyConnect — Module Profil" {
+  usecase "Consulter son profil\n(avec email privé)" as UC_MonProfil
+  usecase "Consulter le profil public\nd'un autre étudiant\n(sans email)" as UC_Public
+  usecase "Modifier son profil\n(prénom, nom, filière, année)" as UC_Modifier
+  usecase "Rédiger sa biographie\n(500 caractères max)" as UC_Bio
+  usecase "Gérer ses compétences\n(tags, 15 max)" as UC_Competences
+  usecase "Obtenir des suggestions\nde compétences" as UC_Suggestions
+  usecase "Valider les données\nen temps réel" as UC_Valider
+  usecase "Changer sa photo\nde profil" as UC_Photo
+  usecase "Recadrer la photo\n(aperçu)" as UC_Recadrer
+  usecase "Vérifier le type réel (MIME)\net redimensionner en 400×400" as UC_Redim
+}
+
+Etudiant --> UC_MonProfil
+Etudiant --> UC_Public
+Etudiant --> UC_Modifier
+Etudiant --> UC_Photo
+
+UC_Modifier ..> UC_Valider : <<include>>
+UC_Bio ..> UC_Modifier : <<extend>>
+UC_Competences ..> UC_Modifier : <<extend>>
+UC_Suggestions ..> UC_Competences : <<extend>>
+UC_Photo ..> UC_Recadrer : <<include>>
+UC_Photo ..> UC_Redim : <<include>>
+@enduml

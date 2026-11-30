@@ -1,0 +1,40 @@
+@startuml sprint5-cas-utilisation
+!include _style.iuml
+title Sprint 5 — Discussion en temps réel : diagramme de cas d'utilisation
+left to right direction
+
+actor "Membre du groupe" as Membre
+actor "Hub Mercure\n(temps réel)" as Mercure <<système>>
+
+rectangle "StudyConnect — Module Discussion" {
+  usecase "Consulter mes discussions\n(dernier message par groupe)" as UC_Boite
+  usecase "Ouvrir la discussion\nd'un groupe" as UC_Ouvrir
+  usecase "Vérifier l'appartenance\nau groupe" as UC_Membre
+  usecase "Consulter l'historique" as UC_Historique
+  usecase "Charger les messages\nplus anciens" as UC_Anciens
+  usecase "Envoyer un message\n(2000 car. max)" as UC_Envoyer
+  usecase "Limiter l'envoi\n(10 messages / 10 s)" as UC_AntiSpam
+  usecase "Recevoir les messages\nen temps réel" as UC_Recevoir
+  usecase "Signaler « en train\nd'écrire »" as UC_Ecrit
+  usecase "Voir qui est en train\nd'écrire" as UC_VoirEcrit
+  usecase "Récupérer les messages\nmanqués après une coupure" as UC_Rattraper
+}
+
+Membre --> UC_Boite
+Membre --> UC_Ouvrir
+Membre --> UC_Envoyer
+Membre --> UC_Ecrit
+
+UC_Ouvrir ..> UC_Membre : <<include>>
+UC_Ouvrir ..> UC_Historique : <<include>>
+UC_Ouvrir ..> UC_Recevoir : <<include>>
+UC_Anciens ..> UC_Historique : <<extend>>
+UC_Envoyer ..> UC_Membre : <<include>>
+UC_Envoyer ..> UC_AntiSpam : <<include>>
+UC_VoirEcrit ..> UC_Recevoir : <<extend>>
+UC_Rattraper ..> UC_Recevoir : <<extend>>
+
+UC_Envoyer --> Mercure : publie
+UC_Ecrit --> Mercure : publie
+Mercure --> UC_Recevoir : diffuse (SSE)
+@enduml

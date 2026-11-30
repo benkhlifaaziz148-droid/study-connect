@@ -21,3 +21,9 @@ services:
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
+
+when@test:
+    services:
+        # Tests never contact the Mercure hub: they record what would have been published.
+        App\Service\RealtimePublisher:
+            class: App\Tests\Support\RecordingRealtimePublisher

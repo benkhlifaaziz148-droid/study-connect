@@ -1,0 +1,79 @@
+@startuml sprint3-classes
+!include _style.iuml
+title Sprint 3 — Groupes de travail : diagramme de classes
+
+class Etudiant {
+  - id : int
+  - nom : string
+  - prenom : string
+  - email : string
+  - photo : string
+  - competences : string[]
+  --
+  + creerGroupe(nom, description, filiere, quota, tags) : Group
+  + rejoindre(groupe : Group) : Membership
+  + quitter(groupe : Group) : void
+}
+
+class Group {
+  - id : int
+  - nom : string {3 à 100 car.}
+  - description : string [0..1]
+  - filiere : Filiere [0..1] {null = toutes filières}
+  - quota : int {2 à 20}
+  - tags : string[] {≤ 8}
+  - createdAt : DateTime
+  --
+  + getNombreMembres() : int
+  + estComplet() : bool
+  + getStatut() : string {ouvert | complet, calculé}
+  + modifier(donnees) : void
+  + retirerMembre(etudiant : Etudiant) : void
+  + transfererAdministration(etudiant : Etudiant) : void
+}
+
+class Membership {
+  - id : int
+  - role : GroupRole
+  - joinedAt : DateTime
+  --
+  + estAdmin() : bool
+}
+
+enum GroupRole <<enumeration>> {
+  ADMIN
+  MEMBRE
+}
+
+enum Filiere <<enumeration>> {
+  DSI
+  SEM
+  RESEAU
+  MPDAM
+  BI
+  IDERIA
+}
+
+class GroupVoter <<Voter Symfony>> {
+  + EDIT
+  + DELETE
+  + MANAGE_MEMBERS
+  --
+  # voteOnAttribute(attribut, groupe, token) : bool
+}
+
+Etudiant "0..1" -- "0..*" Group : crée >
+Etudiant "1" -- "0..*" Membership : adhère >
+Group "1" *-- "1..*" Membership : membres
+Membership "0..*" --> "1" GroupRole : rôle
+Group "0..*" --> "0..1" Filiere : filière cible
+GroupVoter ..> Membership : <<consulte>>
+
+note bottom of Membership
+  Contrainte UNIQUE (etudiant, groupe) :
+  impossible de rejoindre deux fois.
+  Rejoindre verrouille le groupe
+  (SELECT … FOR UPDATE) pour respecter
+  le quota même en accès simultané.
+end note
+@enduml

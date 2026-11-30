@@ -1,0 +1,57 @@
+@startuml sprint3-cas-utilisation
+!include _style.iuml
+title Sprint 3 — Groupes de travail : diagramme de cas d'utilisation
+left to right direction
+
+actor "Étudiant" as Etudiant
+actor "Membre du groupe" as Membre
+actor "Administrateur\ndu groupe" as Admin
+
+Membre --|> Etudiant
+Admin --|> Membre
+
+rectangle "StudyConnect — Module Groupes de travail" {
+  usecase "Rechercher des groupes" as UC_Rechercher
+  usecase "Filtrer par filière,\nmot-clé ou statut\n(ouvert / complet)" as UC_Filtrer
+  usecase "Consulter un groupe\net ses membres" as UC_Consulter
+  usecase "Voir les groupes suggérés\n(compétences communes)" as UC_Suggestions
+  usecase "Créer un groupe\n(nom, filière, quota, tags)" as UC_Creer
+  usecase "Devenir administrateur" as UC_DevenirAdmin
+  usecase "Rejoindre un groupe" as UC_Rejoindre
+  usecase "Vérifier le quota\net l'absence de doublon" as UC_Verifier
+  usecase "Quitter le groupe" as UC_Quitter
+  usecase "Modifier le groupe" as UC_Modifier
+  usecase "Retirer un membre" as UC_Retirer
+  usecase "Transférer le rôle\nd'administrateur" as UC_Transferer
+  usecase "Supprimer le groupe" as UC_Supprimer
+  usecase "Vérifier les droits\n(Voter Symfony)" as UC_Voter
+}
+
+Etudiant --> UC_Rechercher
+Etudiant --> UC_Consulter
+Etudiant --> UC_Suggestions
+Etudiant --> UC_Creer
+Etudiant --> UC_Rejoindre
+
+Membre --> UC_Quitter
+
+Admin --> UC_Modifier
+Admin --> UC_Retirer
+Admin --> UC_Transferer
+Admin --> UC_Supprimer
+
+UC_Filtrer ..> UC_Rechercher : <<extend>>
+UC_Creer ..> UC_DevenirAdmin : <<include>>
+UC_Rejoindre ..> UC_Verifier : <<include>>
+UC_Modifier ..> UC_Voter : <<include>>
+UC_Retirer ..> UC_Voter : <<include>>
+UC_Transferer ..> UC_Voter : <<include>>
+UC_Supprimer ..> UC_Voter : <<include>>
+
+note right of UC_Quitter
+  Le dernier administrateur ne peut pas
+  quitter tant qu'il reste des membres :
+  il transfère d'abord son rôle
+  ou supprime le groupe.
+end note
+@enduml

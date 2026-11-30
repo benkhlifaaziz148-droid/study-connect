@@ -1,0 +1,128 @@
+.ritem {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px 0;
+}
+.ritem + .ritem {
+  border-top: 1px solid #eef0f6;
+}
+.ritem__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.ritem__body {
+  flex: 1;
+  min-width: 0;
+}
+.ritem__title {
+  display: block;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--navy);
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ritem__title:hover {
+  text-decoration: underline;
+}
+.ritem__meta {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--navy-soft);
+}
+.ritem__meta a {
+  color: var(--navy-soft);
+  font-weight: 600;
+}
+.ritem__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ritem__tags button,
+.ritem__tags span {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: #eef1fb;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--navy);
+}
+.ritem__tags button:hover {
+  background: var(--yellow);
+}
+.ritem__error {
+  margin: 6px 0 0;
+  font-size: 11px;
+  color: var(--danger);
+}
+.ritem__actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.ritem__stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--navy-soft);
+  text-decoration: none;
+}
+.ritem__stat:hover {
+  background: var(--field-bg);
+  color: var(--navy);
+}
+.ritem__stat.is-liked {
+  color: #e0475f;
+}
+.ritem__main {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-left: 4px;
+  border: 1px solid var(--field-border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--navy);
+}
+.ritem__main:hover {
+  border-color: var(--navy);
+  color: var(--navy);
+}
+
+.ritem.is-compact {
+  align-items: center;
+  padding: 10px 0;
+}
+
+@media (max-width: 560px) {
+  .ritem {
+    flex-wrap: wrap;
+  }
+  .ritem__actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}

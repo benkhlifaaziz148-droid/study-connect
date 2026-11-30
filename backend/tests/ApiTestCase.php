@@ -28,6 +28,9 @@ abstract class ApiTestCase extends WebTestCase
         $tool = new SchemaTool($em);
         $tool->dropSchema($metadata);
         $tool->createSchema($metadata);
+
+        // Anti-spam counters start at zero (ids restart at 1 in every test).
+        static::getContainer()->get('cache.rate_limiter')->clear();
     }
 
     /** JSON request; returns [status code, decoded body]. */

@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 import LoginPage from "./pages/LoginPage.jsx";
 import RegisterPage from "./pages/RegisterPage.jsx";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage.jsx";
@@ -9,6 +9,10 @@ import EditProfilePage from "./pages/EditProfilePage.jsx";
 import GroupsPage from "./pages/GroupsPage.jsx";
 import GroupPage from "./pages/GroupPage.jsx";
 import GroupFormPage from "./pages/GroupFormPage.jsx";
+import GroupChatPage from "./pages/GroupChatPage.jsx";
+import MessagesPage from "./pages/MessagesPage.jsx";
+import RessourcesPage from "./pages/RessourcesPage.jsx";
+import RessourcePage from "./pages/RessourcePage.jsx";
 import AppLayout from "./components/layout/AppLayout.jsx";
 import CurrentUserProvider from "./components/layout/CurrentUserProvider.jsx";
 import { GuestRoute, ProtectedRoute } from "./components/ProtectedRoute.jsx";
@@ -19,6 +23,12 @@ const LEGACY_HASHES = {
   "#connexion": "/connexion",
   "#mot-de-passe-oublie": "/mot-de-passe-oublie",
 };
+
+/** A fresh chat (state, connection) for each group: switching group remounts the page. */
+function GroupChatRoute() {
+  const { id } = useParams();
+  return <GroupChatPage key={id} />;
+}
 
 /** "/" → /connexion, or the page named by a legacy hash (/#inscription → /inscription). */
 function RootRedirect() {
@@ -56,6 +66,10 @@ export default function App() {
         <Route path="/groupes/nouveau" element={<GroupFormPage />} />
         <Route path="/groupes/:id" element={<GroupPage />} />
         <Route path="/groupes/:id/modifier" element={<GroupFormPage />} />
+        <Route path="/groupes/:id/discussion" element={<GroupChatRoute />} />
+        <Route path="/messages" element={<MessagesPage />} />
+        <Route path="/ressources" element={<RessourcesPage />} />
+        <Route path="/ressources/:id" element={<RessourcePage />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/connexion" replace />} />
