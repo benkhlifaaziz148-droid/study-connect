@@ -22,3 +22,6 @@ framework:
         pools:
             cache.rate_limiter:
                 adapter: cache.app
+            # Pending Google OAuth requests (state → student, PKCE verifier), 10 minutes, single use.
+            cache.google_oauth:
+                adapter: cache.app

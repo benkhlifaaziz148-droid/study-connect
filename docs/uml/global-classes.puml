@@ -1,6 +1,6 @@
 @startuml global-classes
 !include _style.iuml
-title StudyConnect — diagramme de classes global (sprints 1 à 5)
+title StudyConnect — diagramme de classes global (sprints 1 à 6)
 
 package "Sprint 1–2 : Authentification et profil" {
   class Etudiant {
@@ -108,6 +108,43 @@ package "Sprint 5 : Discussion" {
   }
 }
 
+package "Sprint 6 : Événements" {
+  class Evenement {
+    - titre : string
+    - description : string [0..1]
+    - type : TypeEvenement
+    - debut : DateTime
+    - fin : DateTime
+    - lieu : string [0..1]
+    - lienVisio : string [0..1]
+    - capacite : int [0..1]
+    - createdAt : DateTime
+    --
+    + isComplet() : bool
+  }
+
+  enum TypeEvenement <<enumeration>> {
+    REVISION
+    ATELIER
+    REUNION
+    SOUTENANCE
+    EXAMEN
+    AUTRE
+  }
+
+  class Participation {
+    - createdAt : DateTime
+    - googleSyncedAt : DateTime [0..1]
+  }
+
+  class GoogleCalendarLink {
+    - googleEmail : string [0..1]
+    - refreshToken : string {chiffré}
+    - calendarId : string [0..1]
+    - connectedAt : DateTime
+  }
+}
+
 Etudiant "0..*" --> "1" Filiere : filière
 Etudiant "0..*" --> "1" Annee : année
 Etudiant "1" -- "0..*" ResetPasswordToken
@@ -128,4 +165,11 @@ Etudiant "1" -- "0..*" Commentaire
 
 Group "1" *-- "0..*" Message
 Etudiant "0..1" -- "0..*" Message : écrit >
+
+Group "0..1" *-- "0..*" Evenement : (null = public)
+Etudiant "0..1" -- "0..*" Evenement : organise >
+Evenement "0..*" --> "1" TypeEvenement
+Evenement "1" *-- "0..*" Participation
+Etudiant "1" -- "0..*" Participation
+Etudiant "1" -- "0..1" GoogleCalendarLink
 @enduml

@@ -26,7 +26,7 @@ const NAV = [
   { to: "/groupes", label: "Groupes", icon: UsersIcon },
   { to: "/messages", label: "Messages", icon: MessageIcon },
   { to: "/ressources", label: "Ressources", icon: FileIcon },
-  { label: "Événements", icon: CalendarIcon },
+  { to: "/evenements", label: "Événements", icon: CalendarIcon },
   { label: "Notifications", icon: BellIcon },
   { to: "/profil", label: "Profil", icon: UserIcon },
 ];

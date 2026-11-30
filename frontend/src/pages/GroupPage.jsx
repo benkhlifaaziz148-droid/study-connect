@@ -194,6 +194,10 @@ export default function GroupPage() {
                 <FileIcon width={14} height={14} />
                 Ressources
               </Link>
+              <Link to={`/evenements?groupe=${group.id}`} className="btn gpage__secondary">
+                <CalendarIcon width={14} height={14} />
+                Événements
+              </Link>
             </div>
           )}
           {group.estMembre && (

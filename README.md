@@ -10,6 +10,7 @@ Projet du module Dév. Web — Mastère MPDAM, 2026/2027.
 | Frontend (SPA) | React 19, React Router 7, Axios, Bootstrap 5, Vite |
 | Base de données | MySQL 8 (migrations Doctrine) |
 | Temps réel | Mercure (Server-Sent Events) via symfony/mercure-bundle |
+| Intégration | Google Agenda : OAuth 2.0 + Google Calendar API v3 (Symfony HttpClient) |
 | DevOps | Docker / Docker Compose, PHPUnit, Postman |
 
 ## Avancement
@@ -21,7 +22,8 @@ Projet du module Dév. Web — Mastère MPDAM, 2026/2027.
 | 3 | Groupes de travail (création, adhésion, départ, administration, filtres) | ✅ |
 | 4 | Ressources pédagogiques (documents, liens, tags, likes, commentaires, recherche) | ✅ |
 | 5 | Discussion de groupe en temps réel (Mercure), « en train d'écrire… » | ✅ |
-| 6+ | Événements, notifications, déploiement | à venir |
+| 6 | Événements (calendrier, inscriptions, places limitées) et synchronisation **Google Agenda** (OAuth 2.0) | ✅ |
+| 7+ | Notifications, déploiement | à venir |
 
 Diagrammes UML (cas d'utilisation et classes, par sprint) : [`docs/uml/`](docs/uml/).
 
@@ -51,6 +53,9 @@ DB_PASSWORD=MotDePasseMySQL123
 DB_ROOT_PASSWORD=MotDePasseRootMySQL456
 JWT_PASSPHRASE=une_autre_chaine_aleatoire
 MERCURE_JWT_SECRET=une_chaine_aleatoire_d_au_moins_32_caracteres_pour_le_chat
+# Optionnel : synchronisation Google Agenda (voir « Google Agenda » plus bas)
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
 ```
 
 > Évitez les caractères `@ : / # %` dans `DB_PASSWORD` (ils cassent l'URL de connexion).
@@ -129,16 +134,18 @@ npm run dev     # http://localhost:5173, l'API est relayée vers le Docker sur :
 docker compose run --rm php-test
 ```
 
-30 tests PHPUnit (base séparée `app_test`, jamais les vraies données) :
+44 tests PHPUnit (base séparée `app_test`, jamais les vraies données) :
 
 - **Auth** : inscription sans photo refusée, mot de passe haché + photo 400×400, connexion JWT, 401 sans token.
 - **Profil** : modification et nettoyage des compétences, données invalides (422), profil public sans email, validation réelle des images.
 - **Groupes** : créateur administrateur, quota atteint (409), double adhésion (409), Voter (403 pour un membre), transfert du rôle avant départ, filtres multicritères.
 - **Discussion** : message enregistré et publié sur le topic du groupe, non-membre refusé (403), messages vides/trop longs (422), pagination de l'historique, anti-spam (429) et « en train d'écrire », cookie Mercure limité à mes groupes, boîte « Messages » (dernier message par groupe).
 - **Ressources** : document partagé et téléchargé par un autre membre, faux fichiers refusés (texte renommé .pdf, .exe, HTML, > 10 Mo), liens validés (`javascript:` et `ftp:` refusés), accès réservé aux membres, un seul like par étudiant, droits de suppression (auteur ou admin), recherche par mot-clé/tag/type, fichiers supprimés avec le groupe.
+- **Événements** : événement de groupe réservé aux membres, événement public visible par tous, organisateur inscrit automatiquement, dates invalides refusées (fin avant début, date passée, sans fuseau horaire, plus de 7 jours), inscription idempotente et places limitées (409 si complet), droits de modification/suppression (organisateur ou admin du groupe), période du calendrier et filtre « mes inscriptions », inscriptions annulées quand on quitte le groupe.
+- **Google Agenda** : URL de connexion (state, PKCE S256, scope limité `calendar.app.created`, cookie HttpOnly), callback refusé depuis un autre navigateur ou rejoué, accès agenda décoché refusé, jetons chiffrés en base, événement ajouté / mis à jour / retiré du calendrier « StudyConnect », déconnexion (calendrier supprimé, accès révoqué), Google en panne ou accès retiré sans bloquer l'application, calendrier supprimé par l'étudiant recréé.
 - **Données de démo** : `app:demo-data` crée le jeu de données et peut être relancée sans doublon.
 
-Les tests ne contactent pas le hub Mercure : un enregistreur (`tests/Support/RecordingRealtimePublisher.php`) remplace la publication et vérifie ce qui aurait été envoyé.
+Les tests ne contactent ni le hub Mercure ni Google : un enregistreur (`tests/Support/RecordingRealtimePublisher.php`) remplace la publication Mercure, et un faux Google (`tests/Support/FakeGoogleApi.php`, branché sur le `MockHttpClient` de Symfony) répond aux appels OAuth et Calendar comme le vrai service.
 
 L'image de test (`target: test` du Dockerfile) contient PHPUnit ; l'image de production n'a aucune dépendance de développement.
 
@@ -178,6 +185,13 @@ Toutes les routes sauf l'inscription, la connexion et le mot de passe oublié ex
 | POST | `/api/groupes/{id}/messages` | Envoyer un message (2000 car. max, 10 / 10 s) |
 | POST | `/api/groupes/{id}/ecrit` | Signal « en train d'écrire » (non enregistré) |
 | GET | `/api/mercure/auth` | Cookie d'abonnement Mercure (topics de mes groupes) |
+| GET / POST | `/api/evenements` | Lister (`du`/`au` pour le calendrier, `groupe`, `mes=1`) / créer (groupe ou public) |
+| GET / PUT / DELETE | `/api/evenements/{id}` | Détail avec participants / modifier / supprimer (organisateur ou admin du groupe) |
+| POST / DELETE | `/api/evenements/{id}/participation` | « Je participe » (409 si complet) / « Je ne participe plus » |
+| POST | `/api/evenements/{id}/google` | Réessayer l'ajout à mon Google Agenda |
+| GET / DELETE | `/api/google` | État de la connexion Google Agenda / déconnecter |
+| POST | `/api/google/connexion` | URL de consentement Google (OAuth 2.0) |
+| GET | `/api/google/callback` | Retour de Google (public, protégé par state + cookie + PKCE) |
 
 ### Sécurité des fichiers (Ressources)
 
@@ -218,12 +232,41 @@ study-connect/
 └── docker-compose.yml       php, nginx, database (MySQL 8), mercure, mailpit, php-test
 ```
 
+### Google Agenda (OAuth 2.0)
+
+```
+React ──POST /api/google/connexion──► Symfony : state (10 min, usage unique) + PKCE + cookie HttpOnly
+   └──► accounts.google.com (consentement) ──► GET /api/google/callback?code=…&state=…
+        Symfony échange le code ──► jetons CHIFFRÉS en base ──► redirection /evenements?google=connecte
+« Je participe » / modification / suppression ──► Google Calendar API (calendrier « StudyConnect »)
+```
+
+- **Scope minimal** `calendar.app.created` : l'application crée un calendrier secondaire « StudyConnect » et ne peut voir ni modifier les autres agendas de l'étudiant.
+- Le `state` est lié à l'étudiant **et** à son navigateur (cookie `SameSite=Lax`, `HttpOnly`) : impossible de rattacher son compte Google au compte StudyConnect de quelqu'un d'autre (et inversement). PKCE (S256) protège l'échange du code.
+- Jetons chiffrés (libsodium, clé dérivée de `APP_SECRET`) ; le jeton d'accès est rafraîchi automatiquement.
+- Identifiant d'événement Google déterministe (`sc000042`) : pas de doublon, même après une désinscription puis une réinscription.
+- Google en panne ou accès retiré : l'action dans StudyConnect réussit quand même (la réponse indique `synchronisation: erreur | non_connecte`), et l'étudiant peut réessayer.
+
+#### Configurer Google Agenda (une fois par équipe)
+
+Sans configuration, les événements fonctionnent normalement : seule la carte « Google Agenda » est masquée.
+
+1. [Google Cloud Console](https://console.cloud.google.com/) → créer un projet « StudyConnect ».
+2. **API et services → Bibliothèque** → activer **Google Calendar API**.
+3. **Écran de consentement OAuth** → type *Externe*, nom « StudyConnect », votre email ; scopes : `openid`, `email`, `.../auth/calendar.app.created` ; en mode *Test*, ajoutez les adresses Gmail de l'équipe dans **Utilisateurs test**.
+4. **Identifiants → Créer → ID client OAuth** → type *Application Web* ; **URI de redirection autorisé** : `http://localhost:8080/api/google/callback` (ajoutez aussi celui du serveur en ligne, ex. `https://studyconnect.exemple.tn/api/google/callback`).
+5. Copier l'ID et le secret dans le `.env` racine (`GOOGLE_CLIENT_ID=…`, `GOOGLE_CLIENT_SECRET=…`), puis `docker compose up -d php`.
+6. Dans l'application : **Événements → Connecter Google Agenda**.
+
+> Le secret client est un secret : uniquement dans le `.env` racine (jamais dans Git). L'URI de redirection est calculé à partir de `FRONTEND_URL` ; il peut être forcé avec `GOOGLE_REDIRECT_URI`.
+
 ## Workflow Git
 
 - `main` reste toujours fonctionnelle.
 - Une branche par fonctionnalité : `git checkout -b feature/chat`.
 - Pull Request sur GitHub, relue par un autre membre avant la fusion.
 - Après un `git pull` : `docker compose up -d --build`, puis la commande de migration si de nouvelles migrations sont arrivées.
+- **Sprint 6** : `docker compose up -d --build`, la migration, puis `app:demo-data` (ajoute 6 événements de démonstration). Google Agenda est optionnel (voir plus haut).
 - **Sprint 4** : si vous aviez installé le projet avant, ajoutez la ligne `MERCURE_JWT_SECRET=…` (32 caractères min.) dans votre `.env`, puis `docker compose up -d --build`, la migration et `app:demo-data`.
 
 **Ne jamais committer** le fichier `.env` racine ni les clés `backend/config/jwt/*.pem` (déjà exclus par `.gitignore`).

@@ -8,7 +8,9 @@ import MemberDots from "../components/groups/MemberDots.jsx";
 import RessourceItem from "../components/ressources/RessourceItem.jsx";
 import ShareRessourceModal from "../components/ressources/ShareRessourceModal.jsx";
 import { searchRessources } from "../api/ressources.js";
-import { CheckIcon, PlusIcon, UploadIcon, UsersIcon } from "../components/Icons.jsx";
+import { listEvenements } from "../api/evenements.js";
+import EventItem from "../components/evenements/EventItem.jsx";
+import { CalendarIcon, CheckIcon, PlusIcon, UploadIcon, UsersIcon } from "../components/Icons.jsx";
 import "./DashboardPage.css";
 
 /** Steps of a complete profile (Module 2). */
@@ -30,6 +32,7 @@ export default function DashboardPage() {
   const [recent, setRecent] = useState(null);
   const [sharing, setSharing] = useState(false);
   const [shared, setShared] = useState("");
+  const [events, setEvents] = useState(null);
 
   const steps = profileSteps(user);
   const done = steps.filter((s) => s.done).length;
@@ -48,6 +51,13 @@ export default function DashboardPage() {
       .then((d) => setRecent(d.items))
       .catch(() => setRecent([]));
   }, [shared]);
+
+  // "Prochains événements" (public + my groups, 3 soonest).
+  useEffect(() => {
+    listEvenements({ limit: 3 })
+      .then((d) => setEvents(d.items))
+      .catch(() => setEvents([]));
+  }, []);
 
   const onJoin = async (group) => {
     setJoining(group.id);
@@ -198,6 +208,31 @@ export default function DashboardPage() {
                 onChange={(u) => setRecent((list) => list.map((x) => (x.id === u.id ? u : x)))}
               />
             ))
+          )}
+        </section>
+
+        <section className="dash__card">
+          <div className="dash__card-head">
+            <h2>Prochains événements</h2>
+            <Link to="/evenements">Tous les événements</Link>
+          </div>
+          {events === null ? (
+            <p className="dash__muted" role="status">
+              <span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />
+              Chargement…
+            </p>
+          ) : events.length === 0 ? (
+            <div className="dash__empty">
+              <span className="dash__empty-icon" aria-hidden="true">
+                <CalendarIcon width={20} height={20} />
+              </span>
+              <p>
+                <strong>Aucun événement à venir</strong>
+                <Link to="/evenements">Proposez une séance de révision</Link> à votre groupe.
+              </p>
+            </div>
+          ) : (
+            events.map((e) => <EventItem key={e.id} evenement={e} compact />)
           )}
         </section>
 

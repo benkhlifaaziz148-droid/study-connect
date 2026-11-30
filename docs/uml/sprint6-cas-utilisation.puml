@@ -1,0 +1,58 @@
+@startuml sprint6-cas-utilisation
+!include _style.iuml
+title Sprint 6 — Événements et Google Agenda : diagramme de cas d'utilisation
+left to right direction
+
+actor "Étudiant" as Etudiant
+actor "Organisateur" as Orga
+actor "Administrateur\ndu groupe" as Admin
+actor "Google\n(OAuth 2.0 + Calendar API)" as Google <<système>>
+
+Orga --|> Etudiant
+Admin --|> Etudiant
+
+rectangle "StudyConnect — Module Événements" {
+  usecase "Consulter les événements\n(liste ou calendrier du mois)" as UC_Liste
+  usecase "Filtrer (mes inscriptions,\ngroupe, publics)" as UC_Filtrer
+  usecase "Consulter un événement\net ses participants" as UC_Detail
+  usecase "Vérifier la visibilité\n(public ou membre du groupe)" as UC_Visible
+  usecase "Créer un événement\n(groupe ou public)" as UC_Creer
+  usecase "Participer à un événement" as UC_Participer
+  usecase "Vérifier les places\nrestantes" as UC_Places
+  usecase "Annuler ma participation" as UC_Annuler
+  usecase "Modifier un événement" as UC_Modifier
+  usecase "Supprimer un événement" as UC_Supprimer
+
+  usecase "Connecter Google Agenda" as UC_Connecter
+  usecase "Autoriser l'accès\n(consentement Google)" as UC_Consentir
+  usecase "Déconnecter Google Agenda" as UC_Deconnecter
+  usecase "Synchroniser l'événement\ndans le calendrier « StudyConnect »" as UC_Sync
+}
+
+Etudiant --> UC_Liste
+Etudiant --> UC_Detail
+Etudiant --> UC_Creer
+Etudiant --> UC_Participer
+Etudiant --> UC_Annuler
+Etudiant --> UC_Connecter
+Etudiant --> UC_Deconnecter
+Orga --> UC_Modifier
+Orga --> UC_Supprimer
+Admin --> UC_Supprimer
+Admin --> UC_Modifier
+
+UC_Filtrer ..> UC_Liste : <<extend>>
+UC_Detail ..> UC_Visible : <<include>>
+UC_Participer ..> UC_Visible : <<include>>
+UC_Participer ..> UC_Places : <<include>>
+UC_Connecter ..> UC_Consentir : <<include>>
+UC_Sync ..> UC_Participer : <<extend>>\n[Google connecté]
+UC_Sync ..> UC_Creer : <<extend>>\n[Google connecté]
+UC_Sync ..> UC_Modifier : <<extend>>
+UC_Sync ..> UC_Supprimer : <<extend>>
+UC_Sync ..> UC_Annuler : <<extend>>
+
+UC_Consentir --> Google
+UC_Sync --> Google
+UC_Deconnecter --> Google : révoque l'accès
+@enduml

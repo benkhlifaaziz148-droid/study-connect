@@ -27,3 +27,5 @@ when@test:
         # Tests never contact the Mercure hub: they record what would have been published.
         App\Service\RealtimePublisher:
             class: App\Tests\Support\RecordingRealtimePublisher
+        # Tests never contact Google either: every HTTP request is answered by this fake.
+        App\Tests\Support\FakeGoogleApi: ~

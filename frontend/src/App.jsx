@@ -13,6 +13,8 @@ import GroupChatPage from "./pages/GroupChatPage.jsx";
 import MessagesPage from "./pages/MessagesPage.jsx";
 import RessourcesPage from "./pages/RessourcesPage.jsx";
 import RessourcePage from "./pages/RessourcePage.jsx";
+import EvenementsPage from "./pages/EvenementsPage.jsx";
+import EvenementPage from "./pages/EvenementPage.jsx";
 import AppLayout from "./components/layout/AppLayout.jsx";
 import CurrentUserProvider from "./components/layout/CurrentUserProvider.jsx";
 import { GuestRoute, ProtectedRoute } from "./components/ProtectedRoute.jsx";
@@ -70,6 +72,8 @@ export default function App() {
         <Route path="/messages" element={<MessagesPage />} />
         <Route path="/ressources" element={<RessourcesPage />} />
         <Route path="/ressources/:id" element={<RessourcePage />} />
+        <Route path="/evenements" element={<EvenementsPage />} />
+        <Route path="/evenements/:id" element={<EvenementPage />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/connexion" replace />} />

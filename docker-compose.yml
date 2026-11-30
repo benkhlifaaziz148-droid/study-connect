@@ -17,6 +17,9 @@ services:
       MERCURE_URL: http://mercure/.well-known/mercure
       MERCURE_PUBLIC_URL: ${FRONTEND_URL:-http://localhost:8080}/.well-known/mercure
       MERCURE_JWT_SECRET: ${MERCURE_JWT_SECRET}
+      # Google Agenda (optional): OAuth client "Web application". Empty = no synchronisation.
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
     volumes:
       - uploads:/var/www/html/public/uploads   # profile photos (kept across rebuilds)
       - ressources:/var/www/html/storage/ressources   # shared files: PRIVATE, never served by nginx

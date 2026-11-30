@@ -3,6 +3,8 @@
 namespace App\Tests\Command;
 
 use App\Repository\EtudiantRepository;
+use App\Repository\EvenementRepository;
+use App\Repository\ParticipationRepository;
 use App\Repository\GroupRepository;
 use App\Repository\MembershipRepository;
 use App\Repository\MessageRepository;
@@ -33,8 +35,12 @@ final class DemoDataCommandTest extends KernelTestCase
             static::getContainer()->get(MembershipRepository::class)->count([]),
             static::getContainer()->get(MessageRepository::class)->count([]),
             static::getContainer()->get(RessourceRepository::class)->count([]),
+            static::getContainer()->get(EvenementRepository::class)->count([]),
+            static::getContainer()->get(ParticipationRepository::class)->count([]),
         ];
-        self::assertSame([6, 5, 10, 7, 5], $counts(), 'students, groups, memberships (2+2+2+3+1), messages, ressources (3+1+1)');
+        self::assertSame([6, 5, 10, 7, 5, 6, 12], $counts(), 'students, groups, memberships (2+2+2+3+1), messages, ressources (3+1+1), events, participations (2+2+2+2+3+1)');
+        $upcoming = array_filter(static::getContainer()->get(EvenementRepository::class)->findAll(), fn ($e) => !$e->isTermine());
+        self::assertCount(6, $upcoming, 'Demo events are dated from today: always upcoming');
 
         $demo = static::getContainer()->get(EtudiantRepository::class)->findOneBy(['email' => 'demo@isetr.tn']);
         self::assertTrue(password_verify('Demo-Rades-2026!', $demo->getPassword()), 'Documented demo password works');
@@ -45,6 +51,6 @@ final class DemoDataCommandTest extends KernelTestCase
 
         // Second run: nothing duplicated.
         self::assertSame(0, $tester->execute([]));
-        self::assertSame([6, 5, 10, 7, 5], $counts());
+        self::assertSame([6, 5, 10, 7, 5, 6, 12], $counts());
     }
 }

@@ -289,5 +289,6 @@
 }
 .gpage__member-links {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }

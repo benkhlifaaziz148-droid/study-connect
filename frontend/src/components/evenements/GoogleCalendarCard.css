@@ -1,0 +1,68 @@
+.gcal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--field-border);
+  border-radius: 12px;
+  background: #fff;
+}
+.gcal.is-connected {
+  border-color: #cfe9da;
+  background: #f4fbf7;
+}
+.gcal__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: #e8eeff;
+  color: var(--pen);
+}
+.gcal.is-connected .gcal__icon {
+  background: #dff3e7;
+  color: var(--success);
+}
+.gcal__text {
+  display: grid;
+  flex: 1 1 260px;
+  gap: 2px;
+  min-width: 0;
+}
+.gcal__text strong {
+  font-size: 13px;
+  color: var(--navy);
+}
+.gcal__text small {
+  font-size: 12px;
+  color: var(--navy-soft);
+  overflow-wrap: anywhere;
+}
+.gcal__error {
+  color: var(--danger) !important;
+}
+.gcal__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--field-border);
+  border-radius: 8px;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--navy);
+}
+.gcal__btn:hover:not(:disabled) {
+  border-color: var(--navy);
+  background: #fff;
+  color: var(--navy);
+}
+.gcal__btn--ghost {
+  background: transparent;
+}

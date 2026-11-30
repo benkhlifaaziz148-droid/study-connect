@@ -1,0 +1,154 @@
+.evitem {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--field-border);
+}
+.evitem:last-child {
+  border-bottom: 0;
+}
+.evitem.is-ended {
+  opacity: 0.6;
+}
+.evitem__date {
+  display: grid;
+  flex: none;
+  place-items: center;
+  align-content: center;
+  width: 50px;
+  height: 54px;
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--c);
+  line-height: 1;
+}
+.evitem__date strong {
+  font-size: 20px;
+  font-weight: 800;
+}
+.evitem__date small {
+  margin-top: 3px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.evitem__body {
+  flex: 1;
+  min-width: 0;
+}
+.evitem__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 3px;
+}
+.evitem__type,
+.evitem__live,
+.evitem__google {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+}
+.evitem__type {
+  background: var(--bg);
+  color: var(--c);
+}
+.evitem__live {
+  background: #fde9ee;
+  color: #c43d5a;
+}
+.evitem__google {
+  background: #dff3e7;
+  color: var(--success);
+}
+.evitem__title {
+  display: block;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--navy);
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.evitem__title:hover {
+  text-decoration: underline;
+}
+.evitem__when,
+.evitem__where {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--navy-soft);
+}
+.evitem__where {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+.evitem__where a {
+  font-weight: 600;
+  color: var(--navy);
+  text-decoration: none;
+}
+.evitem__seats {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.evitem__btn {
+  flex: none;
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--navy);
+  border-radius: 8px;
+  background: var(--navy);
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+}
+.evitem__btn:hover:not(:disabled) {
+  background: #121748;
+  color: #fff;
+}
+.evitem__btn.is-on {
+  border-color: #cfe9da;
+  background: #f4fbf7;
+  color: var(--success);
+}
+.evitem__btn.is-on:hover:not(:disabled) {
+  border-color: var(--danger);
+  background: #fff;
+  color: var(--danger);
+}
+.evitem__btn:disabled {
+  border-color: var(--field-border);
+  background: var(--field-bg);
+  color: var(--navy-soft);
+}
+.evitem--compact {
+  padding: 10px 0;
+}
+.evitem--compact .evitem__date {
+  width: 42px;
+  height: 46px;
+}
+.evitem--compact .evitem__date strong {
+  font-size: 17px;
+}
+.evitem--compact .evitem__btn {
+  display: none;
+}
+@media (max-width: 575px) {
+  .evitem {
+    flex-wrap: wrap;
+  }
+  .evitem__btn {
+    width: 100%;
+  }
+}

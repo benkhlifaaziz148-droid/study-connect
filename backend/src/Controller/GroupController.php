@@ -15,6 +15,7 @@ use App\Service\RessourceFileStorage;
 use App\Security\Voter\GroupVoter;
 use App\Service\GroupMembershipService;
 use App\Service\GroupPresenter;
+use App\Service\EvenementCleanup;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -134,10 +135,13 @@ class GroupController extends AbstractController
 
     /** DELETE /api/groupes/{id} — admin only. Memberships are deleted with the group. */
     #[Route('/{id}', name: 'api_groupes_delete', requirements: ['id' => '\d+'], methods: ['DELETE'])]
-    public function delete(int $id, RessourceRepository $ressources, RessourceFileStorage $storage): Response
+    public function delete(int $id, RessourceRepository $ressources, RessourceFileStorage $storage, EvenementCleanup $evenements): Response
     {
         $group = $this->find($id);
         $this->denyAccessUnlessGranted(GroupVoter::DELETE, $group, "Seul l'administrateur du groupe peut le supprimer.");
+
+        // Events are deleted by the database too, but must first leave the participants' Google Agenda.
+        $evenements->beforeGroupDeleted($group);
 
         // Memberships, messages and resources are deleted by the database (ON DELETE CASCADE);
         // the resource FILES must be deleted from the disk too.
@@ -168,12 +172,13 @@ class GroupController extends AbstractController
 
     /** POST /api/groupes/{id}/quitter */
     #[Route('/{id}/quitter', name: 'api_groupes_leave', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function leave(int $id, #[CurrentUser] Etudiant $me): JsonResponse
+    public function leave(int $id, #[CurrentUser] Etudiant $me, EvenementCleanup $evenements): JsonResponse
     {
         $group = $this->find($id);
 
-        return $this->rule(function () use ($group, $me) {
+        return $this->rule(function () use ($group, $me, $evenements) {
             $this->service->leave($group, $me);
+            $evenements->afterMemberLeft($group, $me);
 
             return $this->json($this->presenter->detail($group, $me));
         });
@@ -181,14 +186,15 @@ class GroupController extends AbstractController
 
     /** DELETE /api/groupes/{id}/membres/{etudiantId} — admin removes a member. */
     #[Route('/{id}/membres/{etudiantId}', name: 'api_groupes_remove_member', requirements: ['id' => '\d+', 'etudiantId' => '\d+'], methods: ['DELETE'])]
-    public function removeMember(int $id, int $etudiantId, #[CurrentUser] Etudiant $me, EtudiantRepository $etudiants): JsonResponse
+    public function removeMember(int $id, int $etudiantId, #[CurrentUser] Etudiant $me, EtudiantRepository $etudiants, EvenementCleanup $evenements): JsonResponse
     {
         $group = $this->find($id);
         $this->denyAccessUnlessGranted(GroupVoter::MANAGE_MEMBERS, $group, "Seul l'administrateur du groupe peut retirer un membre.");
         $target = $etudiants->find($etudiantId) ?? throw $this->createNotFoundException('Étudiant introuvable.');
 
-        return $this->rule(function () use ($group, $me, $target) {
+        return $this->rule(function () use ($group, $me, $target, $evenements) {
             $this->service->removeMember($group, $me, $target);
+            $evenements->afterMemberLeft($group, $target);
 
             return $this->json($this->presenter->detail($group, $me));
         });

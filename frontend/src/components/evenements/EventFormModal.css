@@ -1,0 +1,44 @@
+/* The <form> wraps body + footer without breaking Bootstrap's scrollable modal layout. */
+.d-contents {
+  display: contents;
+}
+.evform__types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.evform__type {
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--field-border);
+  border-radius: 999px;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--navy);
+}
+.evform__type:hover:not(:disabled) {
+  border-color: var(--c);
+}
+.evform__type.is-active {
+  border-color: var(--c);
+  background: var(--bg);
+  font-weight: 700;
+  color: var(--c);
+}
+.evform__row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.evform__cap {
+  max-width: 260px;
+}
+@media (max-width: 575px) {
+  .evform__row {
+    grid-template-columns: 1fr;
+  }
+  .evform__cap {
+    max-width: none;
+  }
+}

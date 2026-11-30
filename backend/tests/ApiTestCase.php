@@ -31,6 +31,8 @@ abstract class ApiTestCase extends WebTestCase
 
         // Anti-spam counters start at zero (ids restart at 1 in every test).
         static::getContainer()->get('cache.rate_limiter')->clear();
+        static::getContainer()->get('cache.google_oauth')->clear();
+        Support\FakeGoogleApi::reset();
     }
 
     /** JSON request; returns [status code, decoded body]. */

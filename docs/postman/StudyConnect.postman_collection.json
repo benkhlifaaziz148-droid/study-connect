@@ -54,6 +54,18 @@
     {
       "key": "commentaireId",
       "value": ""
+    },
+    {
+      "key": "evenementId",
+      "value": ""
+    },
+    {
+      "key": "debut",
+      "value": ""
+    },
+    {
+      "key": "fin",
+      "value": ""
     }
   ],
   "item": [
@@ -1229,6 +1241,277 @@
               "script": {
                 "exec": [
                   "pm.test(\"200 + topics\", () => { pm.response.to.have.status(200); pm.expect(pm.response.json().topics).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Événements (Sprint 6)",
+      "description": "Événements de groupe (membres) ou publics, inscriptions, places limitées. Les participants qui ont connecté Google Agenda voient chaque changement dans leur calendrier « StudyConnect ».",
+      "item": [
+        {
+          "name": "Lister les événements à venir",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/evenements?limit=50",
+            "description": "Publics + ceux de mes groupes, du plus proche au plus lointain. Filtres : groupe=7|public, mes=1."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Calendrier d’un mois",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/evenements?du=2026-12-01&au=2027-01-01",
+            "description": "Événements qui chevauchent la période (62 jours max)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Créer un événement public",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/evenements",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titre\": \"Révision Doctrine avant l’examen\",\n  \"type\": \"REVISION\",\n  \"debut\": \"{{debut}}\",\n  \"fin\": \"{{fin}}\",\n  \"lieu\": \"Salle B12\",\n  \"lienVisio\": null,\n  \"capacite\": 10,\n  \"description\": \"Exercices sur les relations et les migrations.\",\n  \"groupeId\": null\n}"
+            },
+            "description": "groupeId: id d’un de mes groupes pour le réserver à ses membres. L’organisateur est inscrit automatiquement ; synchronisation = ajoute | non_connecte | erreur."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// Dates ISO 8601 (UTC) : dans 2 jours, 14:00 → 16:00 heure locale",
+                  "const d = new Date(); d.setDate(d.getDate() + 2); d.setHours(14, 0, 0, 0);",
+                  "pm.collectionVariables.set(\"debut\", d.toISOString());",
+                  "pm.collectionVariables.set(\"fin\", new Date(d.getTime() + 2 * 3600 * 1000).toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"evenementId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Créer : dates invalides (422)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/evenements",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titre\": \"Révision Doctrine avant l’examen\",\n  \"type\": \"REVISION\",\n  \"debut\": \"2026-12-05T14:00\",\n  \"fin\": \"2026-12-05T13:00:00Z\",\n  \"lieu\": \"Salle B12\",\n  \"lienVisio\": null,\n  \"capacite\": 10,\n  \"description\": \"Exercices sur les relations et les migrations.\",\n  \"groupeId\": null\n}"
+            },
+            "description": "Date sans fuseau horaire et fin avant le début → 422 avec violations."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"422\", () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Détail d’un événement",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/evenements/{{evenementId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Modifier (organisateur ou admin du groupe)",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/evenements/{{evenementId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titre\": \"Révision Doctrine (salle changée)\",\n  \"type\": \"REVISION\",\n  \"debut\": \"{{debut}}\",\n  \"fin\": \"{{fin}}\",\n  \"lieu\": \"Amphi A\",\n  \"lienVisio\": null,\n  \"capacite\": 10,\n  \"description\": \"Exercices sur les relations et les migrations.\",\n  \"groupeId\": null\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// Dates ISO 8601 (UTC) : dans 2 jours, 14:00 → 16:00 heure locale",
+                  "const d = new Date(); d.setDate(d.getDate() + 2); d.setHours(14, 0, 0, 0);",
+                  "pm.collectionVariables.set(\"debut\", d.toISOString());",
+                  "pm.collectionVariables.set(\"fin\", new Date(d.getTime() + 2 * 3600 * 1000).toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Je participe",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/evenements/{{evenementId}}/participation",
+            "description": "Idempotent. 409 si complet ou terminé."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Je ne participe plus",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/evenements/{{evenementId}}/participation"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Supprimer l’événement",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/evenements/{{evenementId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Google Agenda : état de la connexion",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/google",
+            "description": "{ configure, connecte, email, connecteLe } — configure=false si GOOGLE_CLIENT_ID/SECRET ne sont pas définis."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Google Agenda : URL de connexion",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/google/connexion",
+            "description": "Renvoie l’URL du consentement Google (state + PKCE). Le cookie HttpOnly posé ici est exigé au retour : ouvrez la connexion depuis l’application, pas depuis Postman. 503 si Google n’est pas configuré."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Google Agenda : déconnecter",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/google",
+            "description": "Supprime le calendrier « StudyConnect » et révoque l’accès."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"204\", () => pm.response.to.have.status(204));"
                 ]
               }
             }

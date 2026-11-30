@@ -1,0 +1,129 @@
+@startuml sprint6-classes
+!include _style.iuml
+title Sprint 6 — Événements et Google Agenda : diagramme de classes
+
+class Etudiant {
+  - id : int
+  - nom : string
+  - prenom : string
+  - photo : string
+  --
+  + creerEvenement(...) : Evenement
+  + participer(e : Evenement) : Participation
+  + annulerParticipation(e : Evenement) : void
+  + connecterGoogleAgenda() : void
+}
+
+class Group {
+  - id : int
+  - nom : string
+}
+
+class Membership {
+  - role : GroupRole
+}
+
+class Evenement {
+  - id : int
+  - titre : string {3..150 car.}
+  - description : string [0..1]
+  - type : TypeEvenement
+  - debut : DateTime {UTC}
+  - fin : DateTime {UTC, > debut, ≤ 7 jours}
+  - lieu : string [0..1]
+  - lienVisio : string [0..1] {URL}
+  - capacite : int [0..1] {2..500, null = illimité}
+  - createdAt : DateTime
+  --
+  + getNombreParticipants() : int
+  + isComplet() : bool
+  + isTermine() : bool
+}
+
+enum TypeEvenement <<enumeration>> {
+  REVISION
+  ATELIER
+  REUNION
+  SOUTENANCE
+  EXAMEN
+  AUTRE
+}
+
+class Participation {
+  - createdAt : DateTime
+  - googleSyncedAt : DateTime [0..1]
+  --
+  + isSynchronise() : bool
+}
+
+class GoogleCalendarLink {
+  - googleEmail : string [0..1]
+  - refreshToken : string {chiffré}
+  - accessToken : string [0..1] {chiffré}
+  - accessTokenExpiresAt : DateTime [0..1]
+  - calendarId : string [0..1]
+  - connectedAt : DateTime
+}
+
+class EvenementVoter <<Voter Symfony>> {
+  + VIEW
+  + EDIT
+  + DELETE
+}
+
+class GoogleCalendarSync <<service>> {
+  + startAuthorization(e : Etudiant) : url
+  + completeAuthorization(state, code, nonce) : Etudiant
+  + add(p : Participation) : statut
+  + remove(p : Participation) : void
+  + updateEverywhere(e : Evenement) : void
+  + removeEverywhere(e : Evenement) : void
+  + disconnect(e : Etudiant) : void
+}
+
+class GoogleCalendarClient <<service>> {
+  + authorizationUrl(state, codeChallenge) : string
+  + exchangeCode(code, verifier) : jetons
+  + refresh(refreshToken) : jetons
+  + upsertEvent(token, calendarId, eventId, corps) : void
+  + deleteEvent(token, calendarId, eventId) : void
+}
+
+class TokenCipher <<service>> {
+  + encrypt(clair) : string
+  + decrypt(chiffre) : string
+}
+
+class GoogleAPI <<système externe>> {
+  OAuth 2.0
+  Calendar API v3
+}
+
+Group "0..1" *-- "0..*" Evenement : événements du groupe\n(null = public)
+Etudiant "0..1" -- "0..*" Evenement : organise >
+Evenement "0..*" --> "1" TypeEvenement
+Evenement "1" *-- "0..*" Participation
+Etudiant "1" -- "0..*" Participation : participe >
+Etudiant "1" -- "0..1" GoogleCalendarLink : connecte >
+Etudiant "1" -- "0..*" Membership
+Group "1" *-- "1..*" Membership
+
+EvenementVoter ..> Membership : <<membre ? admin ?>>
+GoogleCalendarSync ..> GoogleCalendarClient
+GoogleCalendarSync ..> TokenCipher
+GoogleCalendarSync ..> GoogleCalendarLink
+GoogleCalendarSync ..> Participation
+GoogleCalendarClient ..> GoogleAPI : HTTPS
+
+note bottom of Participation
+  UNIQUE (etudiant, evenement) :
+  une seule inscription par étudiant.
+  Places vérifiées sous verrou (SELECT … FOR UPDATE).
+end note
+
+note right of GoogleCalendarLink
+  Scope « calendar.app.created » :
+  seul le calendrier « StudyConnect »
+  est accessible à l'application.
+end note
+@enduml

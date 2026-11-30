@@ -3,6 +3,8 @@
 namespace App\Command;
 
 use App\Entity\Etudiant;
+use App\Entity\Evenement;
+use App\Entity\Participation;
 use App\Entity\Group;
 use App\Entity\Membership;
 use App\Entity\Message;
@@ -10,8 +12,10 @@ use App\Entity\Ressource;
 use App\Enum\Annee;
 use App\Enum\Filiere;
 use App\Enum\GroupRole;
+use App\Enum\TypeEvenement;
 use App\Enum\TypeRessource;
 use App\Repository\EtudiantRepository;
+use App\Repository\EvenementRepository;
 use App\Repository\GroupRepository;
 use App\Repository\MembershipRepository;
 use App\Repository\RessourceRepository;
@@ -34,7 +38,7 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
  * Idempotent: an account (by email) or a group (by name) that already exists is left untouched,
  * so running it twice never creates duplicates and never changes real data.
  */
-#[AsCommand(name: 'app:demo-data', description: 'Crée les comptes, groupes et messages de démonstration')]
+#[AsCommand(name: 'app:demo-data', description: 'Crée les comptes, groupes, messages, ressources et événements de démonstration')]
 final class DemoDataCommand extends Command
 {
     public const PASSWORD = 'Demo-Rades-2026!';
@@ -83,6 +87,19 @@ final class DemoDataCommand extends Command
         ],
     ];
 
+    /**
+     * Events, dated from today (Tunis time) so the demo always shows upcoming ones.
+     * titre => [group name|null (public), organizer, type, in N days, start "HH:MM", hours, lieu, visio, capacite, description, participants]
+     */
+    private const EVENEMENTS = [
+        'Révision OSPF et VLAN' => ['Révision Réseaux CCNA 2', 'youssef.mansouri@isetr.tn', TypeEvenement::REVISION, 2, '14:00', 2, 'Salle TI9', null, 6, 'Exercices corrigés OSPF multi-zones et VLAN. Apportez vos cahiers de TP.', ['sami.gharbi@isetr.tn']],
+        'Point d’avancement du projet' => ['Projet Dév. Web MPDAM', 'yasmine.bensalah@isetr.tn', TypeEvenement::REUNION, 3, '10:00', 1, null, 'https://meet.google.com/abc-defg-hij', null, 'Démo des modules terminés et répartition du prochain sprint.', ['sami.gharbi@isetr.tn']],
+        'Atelier Power BI : mesures DAX' => ['Data Mining et Power BI', 'ines.hammami@isetr.tn', TypeEvenement::ATELIER, 4, '14:00', 2, 'Labo BI 2', null, null, 'Mesures DAX, relations et premier tableau de bord sur notre jeu de données.', ['demo@isetr.tn']],
+        'Hackathon Machine Learning' => ['Atelier Machine Learning', 'nour.benali@isetr.tn', TypeEvenement::ATELIER, 5, '09:00', 8, 'Bibliothèque ISET Rades', null, 20, 'Équipes de 3 à 4, notebooks Python et présentation à 16h.', ['ines.hammami@isetr.tn']],
+        'Journée portes ouvertes du département TI' => [null, 'demo@isetr.tn', TypeEvenement::AUTRE, 9, '09:00', 7, 'ISET Rades, bloc TI', null, null, 'Présentation des filières, des projets étudiants et des clubs. Ouvert à tous.', ['yasmine.bensalah@isetr.tn', 'nour.benali@isetr.tn']],
+        'Soutenance blanche PFE' => ['PFE : plateforme e-learning', 'demo@isetr.tn', TypeEvenement::SOUTENANCE, 12, '09:30', 3, 'Amphi B', null, 15, 'Répétition de la soutenance : 20 min de présentation, 10 min de questions.', []],
+    ];
+
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly EtudiantRepository $etudiants,
@@ -92,6 +109,7 @@ final class DemoDataCommand extends Command
         private readonly RessourceRepository $ressources,
         private readonly MembershipRepository $memberships,
         private readonly RessourceFileStorage $files,
+        private readonly EvenementRepository $evenements,
     ) {
         parent::__construct();
     }
@@ -182,6 +200,31 @@ final class DemoDataCommand extends Command
         $this->em->flush();
         $io->section('Ressources');
         $io->table(['Groupe', 'État'], $rows ?: [['—', 'aucun groupe de démonstration']]);
+
+        // Events: by title, only those that don't exist yet.
+        $rows = [];
+        $tunis = new \DateTimeZone('Africa/Tunis');
+        foreach (self::EVENEMENTS as $titre => [$groupName, $organizer, $type, $inDays, $time, $hours, $lieu, $visio, $capacite, $description, $participants]) {
+            if ($this->evenements->findOneBy(['titre' => $titre]) !== null) {
+                $rows[] = [$titre, 'déjà présent (inchangé)'];
+                continue;
+            }
+            $group = $groupName !== null ? $this->groups->findOneBy(['nom' => $groupName]) : null;
+            if ($groupName !== null && $group === null) {
+                continue;
+            }
+            $debut = (new \DateTimeImmutable('today', $tunis))->modify("+{$inDays} days {$time}");
+            $e = (new Evenement($group, $students[$organizer], $type, $titre, $debut, $debut->modify("+{$hours} hours")))
+                ->setDescription($description)->setLieu($lieu)->setLienVisio($visio)->setCapacite($capacite);
+            $this->em->persist($e);
+            foreach ([$organizer, ...$participants] as $email) {
+                $this->em->persist(new Participation($students[$email], $e));
+            }
+            $rows[] = [$titre, sprintf('créé (%d participant(s))', 1 + count($participants))];
+        }
+        $this->em->flush();
+        $io->section('Événements');
+        $io->table(['Événement', 'État'], $rows);
 
         $io->success('Données de démonstration prêtes. Connectez-vous avec demo@isetr.tn / ' . self::PASSWORD);
 

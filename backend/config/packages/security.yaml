@@ -42,6 +42,8 @@ security:
         - { path: ^/api/register$, roles: PUBLIC_ACCESS }
         - { path: ^/api/health$,   roles: PUBLIC_ACCESS }
         - { path: ^/api/(forgot|reset)-password$, roles: PUBLIC_ACCESS }
+        # Google redirects the browser here without the JWT: the student is identified by the OAuth state + cookie.
+        - { path: ^/api/google/callback$, roles: PUBLIC_ACCESS }
         - { path: ^/api,           roles: IS_AUTHENTICATED_FULLY }
 
 when@test:
