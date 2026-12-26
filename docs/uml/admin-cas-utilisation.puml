@@ -1,0 +1,44 @@
+@startuml admin-cas-utilisation
+!include _style.iuml
+title Administration — diagramme de cas d'utilisation
+left to right direction
+
+actor "Administrateur\n(ROLE_ADMIN)" as Admin
+actor "Étudiant" as Etudiant
+
+rectangle "StudyConnect — Espace administrateur" {
+  usecase "Se connecter\n(vérifier le compte actif)" as UC_Login
+  usecase "Consulter les statistiques" as UC_Stats
+  usecase "Rechercher / filtrer\nles comptes" as UC_Comptes
+  usecase "Consulter le détail d'un compte\n(groupes, activité)" as UC_Detail
+  usecase "Suspendre / réactiver\nun compte" as UC_Suspendre
+  usecase "Nommer / retirer\nun administrateur" as UC_Role
+  usecase "Supprimer un compte" as UC_Supprimer
+  usecase "Transmettre l'administration\ndes groupes concernés" as UC_Heritage
+  usecase "Modérer les groupes" as UC_Groupes
+  usecase "Modérer les ressources\net commentaires" as UC_Ressources
+  usecase "Modérer les événements" as UC_Evenements
+  usecase "Modérer les messages" as UC_Messages
+  usecase "Envoyer une annonce\nà tous les étudiants" as UC_Annonce
+  usecase "Refuser sa propre\nsuspension / suppression" as UC_Soi
+}
+
+Admin --> UC_Stats
+Admin --> UC_Comptes
+Admin --> UC_Groupes
+Admin --> UC_Ressources
+Admin --> UC_Evenements
+Admin --> UC_Messages
+Admin --> UC_Annonce
+Etudiant --> UC_Login
+
+UC_Detail ..> UC_Comptes : <<extend>>
+UC_Suspendre ..> UC_Comptes : <<extend>>
+UC_Role ..> UC_Comptes : <<extend>>
+UC_Supprimer ..> UC_Comptes : <<extend>>
+UC_Supprimer ..> UC_Heritage : <<include>>
+UC_Suspendre ..> UC_Soi : <<include>>
+UC_Supprimer ..> UC_Soi : <<include>>
+UC_Login ..> UC_Suspendre : compte suspendu → refusé
+UC_Annonce --> Etudiant : notification
+@enduml

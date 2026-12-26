@@ -1,0 +1,63 @@
+@startuml admin-classes
+!include _style.iuml
+title Administration — diagramme de classes
+
+class Etudiant {
+  - email : string
+  - roles : string[] {ROLE_ADMIN}
+  - suspenduLe : DateTime [0..1]
+  --
+  + getRoles() : string[] {ROLE_USER + roles}
+  + isAdmin() : bool
+  + setAdmin(admin : bool) : void
+  + suspendre() : void
+  + reactiver() : void
+}
+
+class UserChecker <<sécurité>> {
+  + checkPreAuth(user) : void {refuse un compte suspendu}
+}
+
+class AdminController <<contrôleur /api/admin>> {
+  + stats()
+  + students() / student(id)
+  + suspend(id) / reactivate(id)
+  + role(id, admin)
+  + deleteStudent(id)
+  + groups() / deleteGroup(id)
+  + ressources() / deleteRessource(id)
+  + events() / deleteEvent(id)
+  + messages() / deleteMessage(id)
+  + comments() / deleteComment(id)
+  + announce(texte, lien)
+}
+
+class AccountDeletion <<service>> {
+  + delete(etudiant, par) : {groupesSupprimes, adminsTransferes}
+}
+
+class GroupDeletion <<service>> {
+  + delete(groupe, par, message) : void
+}
+
+class Notifier <<service>> {
+  + notify(destinataires, ANNONCE, ...) : Notification[]
+}
+
+class CreateAdminCommand <<commande>> {
+  app:admin:create email [--password]
+}
+
+AdminController ..> AccountDeletion
+AdminController ..> GroupDeletion
+AdminController ..> Notifier : <<annonces>>
+AccountDeletion ..> GroupDeletion : <<groupe sans autre membre>>
+UserChecker ..> Etudiant : <<suspendu ?>>
+CreateAdminCommand ..> Etudiant : <<crée / promeut>>
+
+note right of AdminController
+  access_control : ^/api/admin → ROLE_ADMIN
+  role_hierarchy : ROLE_ADMIN ⊃ ROLE_USER
+  Impossible d'agir sur son propre compte (409).
+end note
+@enduml

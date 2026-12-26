@@ -12,6 +12,8 @@ package "Sprint 1–2 : Authentification et profil" {
     - photo : string
     - biographie : string [0..1]
     - competences : string[]
+    - roles : string[] {ROLE_ADMIN}
+    - suspenduLe : DateTime [0..1]
     - createdAt : DateTime
     --
     + sInscrire() : void

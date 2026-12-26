@@ -70,6 +70,10 @@
     {
       "key": "notificationId",
       "value": ""
+    },
+    {
+      "key": "adminCibleId",
+      "value": ""
     }
   ],
   "item": [
@@ -1689,6 +1693,266 @@
                 "exec": [
                   "pm.test(\"200\", () => pm.response.to.have.status(200));",
                   "pm.test(\"4 sections\", () => pm.expect(pm.response.json()).to.include.keys(\"groupes\", \"ressources\", \"etudiants\", \"evenements\", \"totaux\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Administration",
+      "description": "ROLE_ADMIN uniquement (403 pour un étudiant). Connectez-vous d’abord avec un compte administrateur (créé par app:admin:create).",
+      "item": [
+        {
+          "name": "Statistiques",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/stats"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Étudiants (recherche, filtres)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/etudiants?q=&statut=&filiere=&page=1"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const items = pm.response.json().items;",
+                  "const other = items.find((e) => !e.estAdmin);",
+                  "if (other) pm.collectionVariables.set(\"adminCibleId\", other.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Détail d’un étudiant",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/etudiants/{{adminCibleId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Suspendre",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/admin/etudiants/{{adminCibleId}}/suspendre"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Réactiver",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/admin/etudiants/{{adminCibleId}}/reactiver"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Nommer administrateur",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/admin/etudiants/{{adminCibleId}}/role",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"admin\": true\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Retirer le rôle",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/admin/etudiants/{{adminCibleId}}/role",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"admin\": false\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Groupes",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/groupes?q="
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ressources",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/ressources?q="
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Événements",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/evenements?periode=a_venir"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Messages",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/messages?q="
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Commentaires",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/commentaires?q="
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Annonce à tous",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/admin/annonces",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"texte\": \"Journée portes ouvertes du département TI samedi à 9h.\",\n  \"lien\": \"/evenements\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"201\", () => pm.response.to.have.status(201));"
                 ]
               }
             }
