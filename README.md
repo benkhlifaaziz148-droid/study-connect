@@ -382,6 +382,29 @@ Sans configuration, les événements fonctionnent normalement : seule la carte �
 
 **Ne jamais committer** le fichier `.env` racine ni les clés `backend/config/jwt/*.pem` (déjà exclus par `.gitignore`).
 
+## Mise en ligne avec Cloudflare Tunnel
+
+Le site est servi en HTTPS sur votre domaine Cloudflare depuis la machine où Docker tourne : aucun port à ouvrir, mais **la machine doit rester allumée**. Cloudflare n'héberge ni MySQL ni fichiers persistants pour des conteneurs ; pour un hébergement sans votre ordinateur, utilisez Railway (`deploy/railway`) ou un serveur avec cette même méthode.
+
+1. Tableau de bord Cloudflare : **Networking > Tunnels > Create Tunnel**, puis copier le jeton (la longue valeur après `--token`).
+2. Dans le tunnel : **Routes > Add route > Published application**, votre domaine, et l'adresse de service `http://nginx:8081`.
+3. Dans le `.env` racine :
+
+```dotenv
+TUNNEL_TOKEN=votre_jeton
+FRONTEND_URL=https://votre-domaine
+```
+
+4. Démarrer :
+
+```powershell
+docker compose --profile online up -d --build
+```
+
+Arrêter la mise en ligne : `docker compose stop tunnel`. Avec Google Agenda, ajoutez `https://votre-domaine/api/google/callback` aux URI autorisées.
+
+---
+
 ## Emails réels (mot de passe oublié)
 
 Par défaut, tous les emails arrivent dans Mailpit (http://localhost:8025). Pour envoyer de vrais emails, il faut deux variables : en local dans le `.env` racine, en production dans les variables du service Railway. **Jamais dans un fichier commité.**

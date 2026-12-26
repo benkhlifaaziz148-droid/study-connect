@@ -107,6 +107,18 @@ services:
       - mercure
     restart: unless-stopped
 
+  # Puts the app online on your domain through Cloudflare, without opening any port (see README):
+  #   docker compose --profile online up -d
+  tunnel:
+    profiles: ["online"]
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    depends_on:
+      - nginx
+    restart: unless-stopped
+
   database:
     image: mysql:8.0
     environment:

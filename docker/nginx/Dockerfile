@@ -11,5 +11,6 @@ RUN npm run build
 # Step 2: Nginx serving the built files
 FROM nginx:alpine
 COPY docker/nginx/default.conf /etc/nginx/conf.d/default.conf
+COPY docker/nginx/studyconnect.conf /etc/nginx/studyconnect.conf
 # Vite outputs "dist". Create React App outputs "build": change it below.
 COPY --from=frontend /app/dist /usr/share/nginx/html
