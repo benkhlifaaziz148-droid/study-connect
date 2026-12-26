@@ -2,6 +2,10 @@
 framework:
     secret: '%env(APP_SECRET)%'
 
+    # Behind a reverse proxy (Railway): trust its X-Forwarded-* headers so HTTPS is detected.
+    trusted_proxies: '%env(TRUSTED_PROXIES)%'
+    trusted_headers: ['x-forwarded-for', 'x-forwarded-proto', 'x-forwarded-port', 'x-forwarded-host']
+
     # Note that the session will be started ONLY if you read or write from it.
     session: true
 
@@ -16,8 +20,62 @@ framework:
         Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException: { log_level: info }
         Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException: { log_level: info }
 
-    # Anti-spam for the chat (per student): 10 messages per 10 seconds, "is typing" signals 1 per 2 seconds.
     rate_limiter:
+        # Every /api request (RateLimitListener). A classroom can share one IP address: the IP limits are high.
+        # All requests, per IP address
+        api_ip:
+            policy: sliding_window
+            limit: 1200
+            interval: '1 minute'
+            cache_pool: cache.rate_limiter
+        # All requests, per student
+        api_student:
+            policy: sliding_window
+            limit: 240
+            interval: '1 minute'
+            cache_pool: cache.rate_limiter
+        # Changes (POST/PUT/DELETE), per student
+        api_write:
+            policy: sliding_window
+            limit: 60
+            interval: '1 minute'
+            cache_pool: cache.rate_limiter
+        # Files and photos, per student
+        api_upload:
+            policy: sliding_window
+            limit: 20
+            interval: '10 minutes'
+            cache_pool: cache.rate_limiter
+        # Sign-ups, per IP address
+        register_ip:
+            policy: sliding_window
+            limit: 60
+            interval: '1 hour'
+            cache_pool: cache.rate_limiter
+        # Password reset requests, per IP address
+        password_ip:
+            policy: sliding_window
+            limit: 30
+            interval: '15 minutes'
+            cache_pool: cache.rate_limiter
+        # Reset emails, per email address (PasswordResetController)
+        password_email:
+            policy: sliding_window
+            limit: 3
+            interval: '15 minutes'
+            cache_pool: cache.rate_limiter
+        # Wrong passwords: per account + IP address, then per IP address (security.yaml, login_throttling)
+        login_account:
+            policy: sliding_window
+            limit: 5
+            interval: '15 minutes'
+            cache_pool: cache.rate_limiter
+        login_ip:
+            policy: sliding_window
+            limit: 100
+            interval: '15 minutes'
+            cache_pool: cache.rate_limiter
+        # Chat (per student): 10 messages per 10 seconds, "is typing" signals 1 per 2 seconds.
         chat_message:
             policy: sliding_window
             limit: 10
@@ -27,6 +85,12 @@ framework:
             policy: fixed_window
             limit: 1
             interval: '2 seconds'
+            cache_pool: cache.rate_limiter
+        # AI assistant (per student): each question uses the Gemini quota shared by everybody.
+        assistant_question:
+            policy: sliding_window
+            limit: 5
+            interval: '1 minute'
             cache_pool: cache.rate_limiter
 
 when@test:

@@ -25,6 +25,8 @@ Projet du module Dév. Web — Mastère MPDAM, 2026/2027.
 | 6 | Événements (calendrier, inscriptions, places limitées) et synchronisation **Google Agenda** (OAuth 2.0) | ✅ |
 | 7 | Notifications en temps réel (messages, groupes, événements, ressources), regroupement, rappels, préférences | ✅ |
 | — | Recherche globale (barre du haut) : groupes, ressources, étudiants, événements | ✅ |
+| — | **Assistant IA** : réponses avec sources à partir des documents de ses groupes, ou connaissances générales sinon (Gemini + Chroma) | ✅ |
+| — | Espace administrateur : statistiques, comptes (suspension, rôle, suppression), modération de tout le contenu, annonces | ✅ |
 | 8 | Déploiement en ligne | à venir |
 
 Diagrammes UML (cas d'utilisation et classes, par sprint) : [`docs/uml/`](docs/uml/).
@@ -136,7 +138,7 @@ npm run dev     # http://localhost:5173, l'API est relayée vers le Docker sur :
 docker compose run --rm php-test
 ```
 
-53 tests PHPUnit (base séparée `app_test`, jamais les vraies données) :
+77 tests PHPUnit (base séparée `app_test`, jamais les vraies données) :
 
 - **Auth** : inscription sans photo refusée, mot de passe haché + photo 400×400, connexion JWT, 401 sans token.
 - **Profil** : modification et nettoyage des compétences, données invalides (422), profil public sans email, validation réelle des images.
@@ -147,11 +149,34 @@ docker compose run --rm php-test
 - **Google Agenda** : URL de connexion (state, PKCE S256, scope limité `calendar.app.created`, cookie HttpOnly), callback refusé depuis un autre navigateur ou rejoué, accès agenda décoché refusé, jetons chiffrés en base, événement ajouté / mis à jour / retiré du calendrier « StudyConnect », déconnexion (calendrier supprimé, accès révoqué), Google en panne ou accès retiré sans bloquer l'application, calendrier supprimé par l'étudiant recréé.
 - **Notifications** : messages regroupés (« 3 nouveaux messages… ») et poussés sur le topic privé de l'étudiant, lus à l'ouverture de la discussion, notifications de groupe (nouveau membre, rôle d'admin, retrait, suppression), d'événement (nouveau, inscriptions regroupées, modification, annulation, aucun envoi pour un événement public), de ressource (partage, likes regroupés, commentaire, jamais pour ses propres actions), lecture/suppression limitées à ses notifications (404 sinon), préférences par catégorie, rappel unique 24 h avant un événement.
 - **Recherche globale** : groupes, ressources, étudiants (par compétence ou « prénom nom » dans les deux sens) et événements en un appel, ressources et événements limités à mes groupes, jamais l'email, requêtes trop courtes ignorées, limite respectée, jokers `%` et `_` échappés.
+- **Administration** : accès réservé à ROLE_ADMIN (403 sinon), statistiques, compte suspendu refusé à la connexion et jeton en cours refusé immédiatement, réactivation, nomination/retrait du rôle, impossible de se suspendre/supprimer/rétrograder soi-même, suppression d'un compte (groupe sans autre membre supprimé, rôle d'admin transmis au plus ancien membre, messages conservés en « Ancien membre »), modération des groupes, ressources, événements, messages et commentaires, annonce reçue même avec toutes les catégories coupées (liens externes refusés), commande `app:admin:create`.
+- **Sécurité** : chaque route refuse un visiteur non connecté (401) et chaque route d'administration refuse un étudiant (403), mots de passe erronés, emails de réinitialisation et requêtes limités (429), sessions ouvertes coupées après une réinitialisation.
 - **Données de démo** : `app:demo-data` crée le jeu de données et peut être relancée sans doublon.
 
 Les tests ne contactent ni le hub Mercure ni Google : un enregistreur (`tests/Support/RecordingRealtimePublisher.php`) remplace la publication Mercure, et un faux Google (`tests/Support/FakeGoogleApi.php`, branché sur le `MockHttpClient` de Symfony) répond aux appels OAuth et Calendar comme le vrai service.
 
 L'image de test (`target: test` du Dockerfile) contient PHPUnit ; l'image de production n'a aucune dépendance de développement.
+
+## Sécurité
+
+**Rôles et droits** : `ROLE_USER` (tout étudiant) et `ROLE_ADMIN` (`/api/admin/*`), vérifiés à chaque requête dans la base. Les droits sur un groupe, une ressource ou un événement dépendent de l'appartenance au groupe (Voters dans `backend/src/Security/Voter`). Une nouvelle route publique doit être ajoutée à la liste de `SecurityTest`, sinon les tests échouent.
+
+**Limites de requêtes** (réglables dans `backend/config/packages/framework.yaml`, réponse 429) :
+
+| Action | Limite |
+|---|---|
+| Toutes les requêtes | 240 / min par étudiant, 1200 / min par adresse IP |
+| Modifications (POST, PUT, DELETE) | 60 / min par étudiant |
+| Envoi de fichiers et de photos | 20 / 10 min par étudiant |
+| Mots de passe erronés | 5 / 15 min par compte et adresse IP, 100 / 15 min par adresse IP |
+| Inscriptions | 60 / h par adresse IP |
+| Réinitialisation du mot de passe | 3 emails / 15 min par adresse email, 30 requêtes / 15 min par adresse IP |
+| Messages de discussion | 10 toutes les 10 s par étudiant |
+| Questions à l'assistant | 5 / min par étudiant |
+
+**Sessions** : un jeton JWT dure 1 heure ; il est refusé dès que le compte est suspendu ou que le mot de passe change.
+
+---
 
 ## Documentation de l'API
 
@@ -189,6 +214,13 @@ Toutes les routes sauf l'inscription, la connexion et le mot de passe oublié ex
 | POST | `/api/groupes/{id}/messages` | Envoyer un message (2000 car. max, 10 / 10 s) |
 | POST | `/api/groupes/{id}/ecrit` | Signal « en train d'écrire » (non enregistré) |
 | GET | `/api/mercure/auth` | Cookie d'abonnement Mercure (topics de mes groupes) |
+| GET | `/api/admin/stats` | Administration : chiffres clés, inscriptions sur 14 jours, étudiants par filière |
+| GET | `/api/admin/etudiants` | Comptes avec email (`q`, `filiere`, `statut=actifs|suspendus|admins`, `page`) |
+| GET / DELETE | `/api/admin/etudiants/{id}` | Détail (groupes, activité) / supprimer le compte |
+| POST | `/api/admin/etudiants/{id}/suspendre` · `/reactiver` | Suspendre / réactiver un compte |
+| PUT | `/api/admin/etudiants/{id}/role` | `{ "admin": true|false }` |
+| GET / DELETE | `/api/admin/groupes`, `/ressources`, `/evenements`, `/messages`, `/commentaires` (+ `/{id}`) | Modération de tout le contenu |
+| POST | `/api/admin/annonces` | `{ texte, lien }` : notification à tous les comptes actifs |
 | GET | `/api/recherche?q=` | Recherche globale : `groupes`, `ressources` (mes groupes), `etudiants`, `evenements` à venir + `totaux` (`limit` ≤ 20, 2 caractères min.) |
 | GET | `/api/notifications` | Mes notifications (`page`, `limit`, `nonLues=1`) + nombre de non lues |
 | POST | `/api/notifications/{id}/lue` | Marquer une notification comme lue |
@@ -242,6 +274,30 @@ study-connect/
 └── docker-compose.yml       php, nginx, database (MySQL 8), mercure, mailpit, php-test
 ```
 
+### Espace administrateur
+
+Un compte administrateur (rôle `ROLE_ADMIN`) voit le lien **Administration** en haut du menu (`/admin`) :
+
+| Onglet | Ce qu'on peut faire |
+|---|---|
+| Tableau de bord | Chiffres clés, inscriptions des 14 derniers jours, étudiants par filière, derniers inscrits |
+| Étudiants | Rechercher (nom, email, compétence), filtrer (filière, actifs, suspendus, admins), voir le détail (groupes, activité), suspendre / réactiver, nommer ou retirer administrateur, supprimer le compte |
+| Groupes, Ressources, Événements, Messages, Commentaires | Rechercher et supprimer n'importe quel contenu (fichiers supprimés du disque, participants prévenus, message retiré en direct des discussions) |
+| Annonce | Envoyer une notification à tous les comptes actifs (non désactivable, lien vers une page de l'application uniquement) |
+
+- **Suspension** : le compte ne peut plus se connecter (« Ce compte a été suspendu par un administrateur ») et son jeton en cours est refusé immédiatement (`UserChecker` sur les deux pare-feux).
+- **Suppression d'un compte** : dans ses groupes, le membre le plus ancien devient administrateur ; un groupe sans autre membre est supprimé ; ses messages, ressources et événements restent (« Ancien membre »).
+- Un administrateur ne peut pas se suspendre, se supprimer ni retirer son propre rôle.
+- Les emails des étudiants ne sont visibles que dans l'administration.
+
+**Créer un administrateur** (le mot de passe est demandé sans affichage et enregistré haché, jamais dans un fichier) :
+
+```powershell
+docker compose exec -u www-data php php bin/console app:admin:create admin@exemple.tn
+```
+
+La même commande donne le rôle à un compte existant. Ensuite, un administrateur peut en nommer d'autres depuis l'onglet Étudiants.
+
 ### Recherche globale
 
 - Barre du haut : résultats pendant la frappe, regroupés par section, mots trouvés surlignés ; **Ctrl + K** ou **/** pour y aller, ↑ ↓ pour choisir, Entrée pour ouvrir, Échap pour fermer.
@@ -269,6 +325,21 @@ Action (message, adhésion, événement, ressource…) ──► Notifier ──
 - Rappels : créés au premier chargement des notifications dans les 24 h qui précèdent l'événement (pas de tâche planifiée à installer).
 - Chaque étudiant peut **désactiver une catégorie** (page Notifications) : rien n'est alors enregistré ni envoyé.
 - Le nombre de non lues apparaît sur la cloche, dans le menu et dans le titre de l'onglet (« (3) StudyConnect »).
+
+### Assistant IA
+
+```
+Document partagé ──► Symfony ──► service ai (interne) : texte ──► l'IA choisit où couper ──► vecteurs (Chroma)
+Question ──► Symfony : documents des groupes de l'étudiant ──► service ai : recherche DANS CETTE LISTE ──► Gemini ──► réponse + sources
+```
+
+- **Découpage par l'IA** : le modèle voit des lignes numérotées et indique seulement où commence chaque partie (un concept, un exercice avec sa solution…). Il n'écrit jamais le texte : rien n'est perdu ni modifié. Réponse inutilisable → découpage fixe.
+- **Accès** : à chaque question, Symfony relit les groupes de l'étudiant ; quitter un groupe ou supprimer une ressource coupe l'accès tout de suite.
+- Formats lus : PDF, DOCX, PPTX. Les images, les ZIP, les liens et les PDF scannés ne sont pas lus.
+- Service arrêté : le reste de l'application fonctionne ; les documents manquants sont envoyés à la prochaine ouverture de la page « Assistant IA ».
+- Activation : clé [Google AI Studio](https://aistudio.google.com/apikey) dans le `.env` racine (`GEMINI_API_KEY=…`), puis `docker compose up -d --build`. Aucune migration.
+- Avec l'offre gratuite de Gemini : 15 requêtes par minute pour toute l'application, et Google peut utiliser les textes envoyés (cours et questions) pour améliorer ses produits.
+- Tests du service : `docker compose run --rm --build ai-test`.
 
 ### Google Agenda (OAuth 2.0)
 
@@ -304,19 +375,33 @@ Sans configuration, les événements fonctionnent normalement : seule la carte �
 - Une branche par fonctionnalité : `git checkout -b feature/chat`.
 - Pull Request sur GitHub, relue par un autre membre avant la fusion.
 - Après un `git pull` : `docker compose up -d --build`, puis la commande de migration si de nouvelles migrations sont arrivées.
+- **Administration** : `docker compose up -d --build`, la migration, puis `app:admin:create` pour créer votre compte administrateur.
 - **Sprint 7** : `docker compose up -d --build` puis la migration (table `notification`).
 - **Sprint 6** : `docker compose up -d --build`, la migration, puis `app:demo-data` (ajoute 6 événements de démonstration). Google Agenda est optionnel (voir plus haut).
 - **Sprint 4** : si vous aviez installé le projet avant, ajoutez la ligne `MERCURE_JWT_SECRET=…` (32 caractères min.) dans votre `.env`, puis `docker compose up -d --build`, la migration et `app:demo-data`.
 
 **Ne jamais committer** le fichier `.env` racine ni les clés `backend/config/jwt/*.pem` (déjà exclus par `.gitignore`).
 
-## Emails réels (optionnel)
+## Emails réels (mot de passe oublié)
 
-Par défaut, tous les emails arrivent dans Mailpit. Pour envoyer de vrais emails (ex. Gmail avec un mot de passe d'application), ajoutez dans `.env` :
+Par défaut, tous les emails arrivent dans Mailpit (http://localhost:8025). Pour envoyer de vrais emails, il faut deux variables : en local dans le `.env` racine, en production dans les variables du service Railway. **Jamais dans un fichier commité.**
 
-```dotenv
-MAILER_DSN=smtp://votre.adresse%40gmail.com:MOT_DE_PASSE_APPLICATION@smtp.gmail.com:587
-MAILER_FROM=votre.adresse@gmail.com
+| Fournisseur | `MAILER_DSN` | Railway |
+|---|---|---|
+| Cloudflare, API HTTPS | `cloudflare+api://ID_COMPTE:JETON_API@default` | toutes les offres |
+| Brevo, API HTTPS | `brevo+api://CLE_API@default` | toutes les offres |
+| Brevo, SMTP | `brevo+smtp://IDENTIFIANT:CLE_SMTP@default` | offre Pro seulement |
+| Gmail, mot de passe d'application | `smtp://votre.adresse%40gmail.com:MOT_DE_PASSE@smtp.gmail.com:587` | offre Pro seulement |
+
+`MAILER_FROM` est l'adresse de l'expéditeur : elle doit être validée chez le fournisseur. Dans l'identifiant et le mot de passe, encodez les caractères spéciaux (`@` devient `%40`). Railway [bloque SMTP](https://docs.railway.com/networking/outbound-networking) sur ses offres Free, Trial et Hobby.
+
+**Cloudflare** : il faut un domaine géré par le DNS de Cloudflare, ajouté dans *Compute > Email Service > Email Sending > Onboard Domain*, l'offre Workers Paid pour écrire à n'importe quelle adresse (l'offre gratuite n'envoie qu'aux adresses vérifiées du compte), et un jeton API avec la permission *Email Sending: Edit*. Code : `backend/src/Mailer`.
+
+En production, `FRONTEND_URL` doit être l'adresse publique du site : c'est elle qui est utilisée dans le lien de réinitialisation.
+
+Appliquer en local, puis envoyer un email de test :
+
+```powershell
+docker compose up -d php
+docker compose exec php php bin/console mailer:test destinataire@exemple.tn --from=votre.expediteur@exemple.tn
 ```
-
-puis `docker compose up -d php`.

@@ -1,0 +1,16 @@
+# Build context of deploy/railway/Dockerfile = repository root: send only what the image needs.
+.git
+.env
+*.sql
+_backup_backend
+docs
+*.html
+frontend/node_modules
+frontend/dist
+backend/vendor
+backend/var
+backend/storage
+backend/public/uploads
+backend/config/jwt/*.pem
+backend/.env.local
+backend/.env.*.local

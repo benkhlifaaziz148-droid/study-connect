@@ -104,6 +104,42 @@ class RessourceRepository extends ServiceEntityRepository
         return array_column($rows, 'cheminFichier');
     }
 
+    /**
+     * Every document (not the links) of the given groups, newest first.
+     *
+     * @param int[] $groupIds
+     * @return Ressource[]
+     */
+    public function documentsOfGroups(array $groupIds): array
+    {
+        return $groupIds === [] ? [] : $this->findBy(['groupe' => $groupIds, 'type' => TypeRessource::DOCUMENT], ['id' => 'DESC']);
+    }
+
+    /** @return int[] ids of a group's documents */
+    public function documentIdsOfGroup(Group $group): array
+    {
+        return array_map(fn (Ressource $r) => (int) $r->getId(), $this->documentsOfGroups([(int) $group->getId()]));
+    }
+
+    /**
+     * @param int[] $ids
+     * @return int[] those that still exist
+     */
+    public function existingIds(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+        $rows = $this->createQueryBuilder('r')
+            ->select('r.id')
+            ->where('r.id IN (:ids)')
+            ->setParameter('ids', $ids)
+            ->getQuery()
+            ->getArrayResult();
+
+        return array_map('intval', array_column($rows, 'id'));
+    }
+
     public function findLike(Ressource $ressource, Etudiant $etudiant): ?Like
     {
         return $this->getEntityManager()->getRepository(Like::class)->findOneBy(['ressource' => $ressource, 'etudiant' => $etudiant]);

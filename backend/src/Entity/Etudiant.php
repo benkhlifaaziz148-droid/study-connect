@@ -12,6 +12,7 @@ use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Serializer\Attribute\Ignore;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 /**
  * Étudiant = the authenticated user of the app.
@@ -84,6 +85,15 @@ class Etudiant implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(type: Types::JSON)]
     private array $notificationsCoupees = [];
 
+    // Extra roles: ["ROLE_ADMIN"] for an administrator (every account also has ROLE_USER).
+    /** @var string[] */
+    #[ORM\Column(type: Types::JSON)]
+    private array $roles = [];
+
+    // Suspended by an administrator: can no longer log in, and existing tokens stop working (UserChecker).
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $suspenduLe = null;
+
     public function __construct()
     {
         $this->createdAt = new \DateTimeImmutable();
@@ -134,9 +144,29 @@ class Etudiant implements UserInterface, PasswordAuthenticatedUserInterface
     #[Ignore]
     public function getUserIdentifier(): string { return $this->email; }
 
-    /** Every student has ROLE_USER (no roles column needed yet). */
+    /** ROLE_USER for everyone, + ROLE_ADMIN for administrators. */
     #[Ignore]
-    public function getRoles(): array { return ['ROLE_USER']; }
+    public function getRoles(): array { return array_values(array_unique(['ROLE_USER', ...$this->roles])); }
+
+    /** @param string[] $roles */
+    public function setRoles(array $roles): static { $this->roles = array_values(array_unique(array_diff($roles, ['ROLE_USER']))); return $this; }
+
+    /** In GET /api/me: the React app shows the "Administration" menu. */
+    #[Groups(['etudiant:read'])]
+    #[SerializedName('estAdmin')]
+    public function isAdmin(): bool { return \in_array('ROLE_ADMIN', $this->roles, true); }
+
+    public function setAdmin(bool $admin): static
+    {
+        return $this->setRoles($admin ? [...$this->roles, 'ROLE_ADMIN'] : array_diff($this->roles, ['ROLE_ADMIN']));
+    }
+
+    #[Ignore]
+    public function getSuspenduLe(): ?\DateTimeImmutable { return $this->suspenduLe; }
+    #[Ignore]
+    public function isSuspendu(): bool { return $this->suspenduLe !== null; }
+    public function suspendre(): static { $this->suspenduLe ??= new \DateTimeImmutable(); return $this; }
+    public function reactiver(): static { $this->suspenduLe = null; return $this; }
 
     /** Symfony reads the hash through this method when checking a login. */
     #[Ignore]

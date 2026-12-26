@@ -1,0 +1,56 @@
+# Caddy (inside FrankenPHP) for StudyConnect on Railway.
+# Railway terminates HTTPS and sends plain HTTP to $PORT: no certificates here.
+{
+	frankenphp
+	order mercure after encode
+	auto_https off
+	admin off
+}
+
+:{$PORT:8080} {
+	root * /app/public
+	encode zstd br gzip
+
+	# Real-time hub (chat, notifications). Every update is private: browsers need the
+	# "mercureAuthorization" cookie set by GET /api/mercure/auth (topics of the student only).
+	mercure {
+		# Same HS256 tokens as the local Mercure container (symfony/mercure-bundle): classic mode.
+		protocol_version_compatibility 8
+		publisher_jwt {env.MERCURE_JWT_SECRET}
+		subscriber_jwt {env.MERCURE_JWT_SECRET}
+		transport bolt {
+			path {$MERCURE_DB_PATH:/data/mercure.db}
+		}
+	}
+
+	# Symfony API
+	@api path /api /api/*
+	handle @api {
+		php_server {
+			try_files {path} index.php
+		}
+	}
+
+	# Never serve PHP files or dotfiles as static files.
+	@hidden path *.php /.* /*/.*
+	handle @hidden {
+		respond 404
+	}
+
+	# React app (client-side routes fall back to index.html) + profile photos (/uploads).
+	handle {
+		header /assets/* Cache-Control "public, max-age=31536000, immutable"
+		try_files {path} /index.html
+		file_server
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+}

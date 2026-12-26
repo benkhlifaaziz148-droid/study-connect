@@ -15,6 +15,7 @@ use App\Repository\MembershipRepository;
 use App\Repository\RessourceRepository;
 use App\Security\Voter\GroupVoter;
 use App\Security\Voter\RessourceVoter;
+use App\Service\Assistant\AssistantClient;
 use App\Service\RessourceFileStorage;
 use App\Service\RessourcePresenter;
 use App\Service\Notifier;
@@ -42,6 +43,7 @@ class RessourceController extends AbstractController
         private readonly RessourcePresenter $presenter,
         private readonly EntityManagerInterface $em,
         private readonly Notifier $notifier,
+        private readonly AssistantClient $assistant,
     ) {
     }
 
@@ -107,6 +109,7 @@ class RessourceController extends AbstractController
             $storage->delete($ressource->getCheminFichier()); // no orphan file
             throw $e;
         }
+        $this->assistant->index($ressource);
 
         $this->notifier->notify(
             array_map(fn ($m) => $m->getEtudiant(), $this->memberships->findMembersOf($group)),
@@ -137,6 +140,7 @@ class RessourceController extends AbstractController
         $this->em->remove($ressource);
         $this->em->flush();
         $storage->delete($file);
+        $this->assistant->remove([$id]);
 
         return new Response(null, Response::HTTP_NO_CONTENT);
     }

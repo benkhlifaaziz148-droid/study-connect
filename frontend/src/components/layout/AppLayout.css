@@ -335,3 +335,12 @@ a.shell__link:hover {
     display: none;
   }
 }
+
+/* "Administration" link (administrators only), set apart at the top of the menu. */
+.shell__link--admin {
+  margin-bottom: 6px;
+}
+.shell__link--admin:not(.is-active) {
+  border: 1px solid rgba(252, 211, 77, 0.45);
+  color: var(--yellow);
+}

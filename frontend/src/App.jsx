@@ -13,10 +13,16 @@ import GroupChatPage from "./pages/GroupChatPage.jsx";
 import MessagesPage from "./pages/MessagesPage.jsx";
 import RessourcesPage from "./pages/RessourcesPage.jsx";
 import RessourcePage from "./pages/RessourcePage.jsx";
+import AssistantPage from "./pages/AssistantPage.jsx";
 import EvenementsPage from "./pages/EvenementsPage.jsx";
 import EvenementPage from "./pages/EvenementPage.jsx";
 import NotificationsPage from "./pages/NotificationsPage.jsx";
 import SearchPage from "./pages/SearchPage.jsx";
+import AdminLayout from "./pages/admin/AdminLayout.jsx";
+import AdminDashboardPage from "./pages/admin/AdminDashboardPage.jsx";
+import AdminStudentsPage from "./pages/admin/AdminStudentsPage.jsx";
+import AdminAnnouncePage from "./pages/admin/AdminAnnouncePage.jsx";
+import { AdminCommentsPage, AdminEventsPage, AdminGroupsPage, AdminMessagesPage, AdminRessourcesPage } from "./pages/admin/AdminContentPages.jsx";
 import NotificationsProvider from "./components/layout/NotificationsProvider.jsx";
 import AppLayout from "./components/layout/AppLayout.jsx";
 import CurrentUserProvider from "./components/layout/CurrentUserProvider.jsx";
@@ -77,10 +83,22 @@ export default function App() {
         <Route path="/messages" element={<MessagesPage />} />
         <Route path="/ressources" element={<RessourcesPage />} />
         <Route path="/ressources/:id" element={<RessourcePage />} />
+        <Route path="/assistant" element={<AssistantPage />} />
         <Route path="/evenements" element={<EvenementsPage />} />
         <Route path="/evenements/:id" element={<EvenementPage />} />
         <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="/recherche" element={<SearchPage />} />
+        {/* Administration (ROLE_ADMIN): AdminLayout sends other accounts back to /accueil */}
+        <Route path="/admin" element={<AdminLayout />}>
+          <Route index element={<AdminDashboardPage />} />
+          <Route path="etudiants" element={<AdminStudentsPage />} />
+          <Route path="groupes" element={<AdminGroupsPage />} />
+          <Route path="ressources" element={<AdminRessourcesPage />} />
+          <Route path="evenements" element={<AdminEventsPage />} />
+          <Route path="messages" element={<AdminMessagesPage />} />
+          <Route path="commentaires" element={<AdminCommentsPage />} />
+          <Route path="annonces" element={<AdminAnnouncePage />} />
+        </Route>
       </Route>
 
       <Route path="*" element={<Navigate to="/connexion" replace />} />

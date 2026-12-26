@@ -1,4 +1,4 @@
-import { CalendarIcon, FileIcon, MessageIcon, UsersIcon } from "../components/Icons.jsx";
+import { CalendarIcon, FileIcon, MessageIcon, ShieldIcon, UsersIcon } from "../components/Icons.jsx";
 
 /** Look of each notification category (icon + colors) and its label in the preferences. */
 export const CATEGORIES = {
@@ -8,4 +8,7 @@ export const CATEGORIES = {
   ressources: { label: "Ressources", hint: "Ressources partagées, likes et commentaires sur les miennes", icon: FileIcon, color: "#6b5bd6", bg: "#efecff" },
 };
 
-export const category = (key) => CATEGORIES[key] ?? CATEGORIES.groupes;
+/** Announcements from the administration: shown like the others, but not in the preferences (always on). */
+const ANNONCES = { label: "Annonce", icon: ShieldIcon, color: "#1c2260", bg: "#fdf3c4" };
+
+export const category = (key) => (key === "annonces" ? ANNONCES : CATEGORIES[key] ?? CATEGORIES.groupes);

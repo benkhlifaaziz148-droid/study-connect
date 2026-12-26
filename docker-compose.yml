@@ -8,7 +8,7 @@ services:
       APP_SECRET: ${APP_SECRET}
       DATABASE_URL: "mysql://app:${DB_PASSWORD}@database:3306/app?serverVersion=8.0.32&charset=utf8mb4"
       JWT_PASSPHRASE: ${JWT_PASSPHRASE}
-      # Dev: emails go to Mailpit (inbox at http://localhost:8025). In production, use a real SMTP DSN.
+      # Dev: emails go to Mailpit (inbox at http://localhost:8025). Real emails: see README, "Emails réels".
       MAILER_DSN: ${MAILER_DSN:-smtp://mailpit:1025}
       MAILER_FROM: ${MAILER_FROM:-noreply@studyconnect.local}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:8080}
@@ -20,6 +20,8 @@ services:
       # Google Agenda (optional): OAuth client "Web application". Empty = no synchronisation.
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      # AI assistant (optional): without GEMINI_API_KEY the assistant page says it is unavailable.
+      AI_URL: http://ai:8000
     volumes:
       - uploads:/var/www/html/public/uploads   # profile photos (kept across rebuilds)
       - ressources:/var/www/html/storage/ressources   # shared files: PRIVATE, never served by nginx
@@ -31,6 +33,27 @@ services:
       mercure:
         condition: service_started
     restart: unless-stopped
+
+  # AI assistant: indexes the shared documents (Gemini + Chroma) and answers questions about them.
+  # Internal: only Symfony calls it, after checking which documents the student may read.
+  ai:
+    build:
+      context: ./ai
+      target: prod
+    environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      AI_CHAT_MODEL: ${AI_CHAT_MODEL:-}
+      AI_CHUNK_MODEL: ${AI_CHUNK_MODEL:-}
+    volumes:
+      - ai_data:/data   # index and queue: can be deleted, it is rebuilt from the resources
+    restart: unless-stopped
+
+  # Tests of the AI service (no network, no key needed):  docker compose run --rm --build ai-test
+  ai-test:
+    profiles: ["test"]
+    build:
+      context: ./ai
+      target: test
 
   # Mercure hub: pushes chat messages to the browsers in real time (Server-Sent Events).
   # Only reachable through nginx (/.well-known/mercure); every update is private (JWT cookie).
@@ -68,7 +91,7 @@ services:
   mailpit:
     image: axllent/mailpit:v1.27
     ports:
-      - "8025:8025"   # web inbox
+      - "127.0.0.1:8025:8025"   # web inbox: this computer only (it shows the password reset links)
     restart: unless-stopped
 
   nginx:
@@ -92,7 +115,7 @@ services:
       MYSQL_PASSWORD: ${DB_PASSWORD}
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
     ports:
-      - "3306:3306"
+      - "127.0.0.1:3306:3306"   # this computer only
     volumes:
       - db_data:/var/lib/mysql
       - ./docker/mysql/init:/docker-entrypoint-initdb.d:ro   # creates app_test on a fresh volume
@@ -109,3 +132,4 @@ volumes:
   uploads:
   ressources:
   mercure_data:
+  ai_data:

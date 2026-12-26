@@ -53,6 +53,18 @@ final class AuthTest extends ApiTestCase
         self::assertSame(401, $status);
     }
 
+    public function testPublicEndpointsIgnoreAnExpiredToken(): void
+    {
+        $expired = 'eyJhbGciOiJSUzI1NiJ9.eyJleHAiOjF9.eA'; // {"exp": 1}
+        self::assertSame(401, $this->api('GET', '/api/me', null, $expired)[0]);
+
+        $this->createStudent();
+        self::assertSame(200, $this->api('POST', '/api/forgot-password', ['email' => 'yasmine@isetr.tn'], $expired)[0]);
+        self::assertSame(422, $this->api('POST', '/api/reset-password', [], $expired)[0], 'Validated, not refused');
+        self::assertSame(422, $this->api('POST', '/api/register', [], $expired)[0], 'Validated, not refused');
+        self::assertSame(200, $this->api('GET', '/api/health', null, $expired)[0]);
+    }
+
     public function testMeRequiresAValidToken(): void
     {
         [, $token] = $this->createStudent('ines@isetr.tn');

@@ -19,6 +19,11 @@ services:
     App\:
         resource: '../src/'
 
+    # Counters of wrong passwords (login_throttling in security.yaml).
+    app.login_rate_limiter:
+        class: Symfony\Component\Security\Http\RateLimiter\DefaultLoginRateLimiter
+        arguments: ['@limiter.login_ip', '@limiter.login_account', '%kernel.secret%']
+
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
 
@@ -27,5 +32,8 @@ when@test:
         # Tests never contact the Mercure hub: they record what would have been published.
         App\Service\RealtimePublisher:
             class: App\Tests\Support\RecordingRealtimePublisher
+        # Nor the AI service: they record what would have been indexed or asked.
+        App\Service\Assistant\AssistantClient:
+            class: App\Tests\Support\RecordingAssistantClient
         # Tests never contact Google either: every HTTP request is answered by this fake.
         App\Tests\Support\FakeGoogleApi: ~

@@ -38,7 +38,7 @@ export default function LoginForm() {
       navigate(state?.from ?? "/accueil", { replace: true });
     } catch (err) {
       const { status, message } = parseApiError(err);
-      setError(status === 401 ? "Email ou mot de passe incorrect." : message);
+      setError(status === 401 && !/suspendu/i.test(message) ? "Email ou mot de passe incorrect." : message);
       setLoading(false);
     }
   };

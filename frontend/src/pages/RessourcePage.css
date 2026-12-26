@@ -131,9 +131,16 @@
 }
 .rpage__bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  gap: 10px;
   margin-top: 16px;
+}
+.rpage__ask {
+  text-decoration: none;
+}
+.rpage__ask:hover {
+  border-color: var(--navy);
 }
 .rpage__like {
   display: inline-flex;
@@ -154,6 +161,7 @@
   color: #e0475f;
 }
 .rpage__delete {
+  margin-left: auto;
   display: inline-flex;
   align-items: center;
   gap: 6px;

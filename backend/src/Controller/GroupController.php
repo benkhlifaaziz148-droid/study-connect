@@ -16,6 +16,7 @@ use App\Security\Voter\GroupVoter;
 use App\Service\GroupMembershipService;
 use App\Service\GroupPresenter;
 use App\Service\EvenementCleanup;
+use App\Service\GroupDeletion;
 use App\Service\Notifier;
 use App\Enum\TypeNotification;
 use Doctrine\ORM\EntityManagerInterface;
@@ -136,31 +137,14 @@ class GroupController extends AbstractController
         return $this->json($this->presenter->detail($group, $me));
     }
 
-    /** DELETE /api/groupes/{id} — admin only. Memberships are deleted with the group. */
+    /** DELETE /api/groupes/{id} — admin only. Memberships, messages, resources and events go with it. */
     #[Route('/{id}', name: 'api_groupes_delete', requirements: ['id' => '\d+'], methods: ['DELETE'])]
-    public function delete(int $id, RessourceRepository $ressources, RessourceFileStorage $storage, EvenementCleanup $evenements): Response
+    public function delete(int $id, #[CurrentUser] Etudiant $me, GroupDeletion $deletion): Response
     {
         $group = $this->find($id);
         $this->denyAccessUnlessGranted(GroupVoter::DELETE, $group, "Seul l'administrateur du groupe peut le supprimer.");
 
-        // Events are deleted by the database too, but must first leave the participants' Google Agenda.
-        $evenements->beforeGroupDeleted($group);
-        $members = array_map(fn ($m) => $m->getEtudiant(), $this->memberships->findMembersOf($group));
-        $name = $group->getNom();
-        $admin = $this->getUser();
-
-        // Memberships, messages and resources are deleted by the database (ON DELETE CASCADE);
-        // the resource FILES must be deleted from the disk too.
-        $files = $ressources->filePathsOfGroup($group);
-
-        $this->em->remove($group);
-        $this->em->flush();
-
-        foreach ($files as $file) {
-            $storage->delete($file);
-        }
-
-        $this->notifier->notify($members, TypeNotification::GROUPE_SUPPRIME, $admin instanceof Etudiant ? $admin : null, \sprintf('Le groupe « %s » a été supprimé par son administrateur.', $name), '/groupes');
+        $deletion->delete($group, $me, \sprintf('Le groupe « %s » a été supprimé par son administrateur.', $group->getNom()));
 
         return new Response(null, Response::HTTP_NO_CONTENT);
     }

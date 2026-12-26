@@ -22,6 +22,9 @@ enum TypeNotification: string
     case RESSOURCE_COMMENTAIRE = 'RESSOURCE_COMMENTAIRE';
     case RESSOURCE_LIKE = 'RESSOURCE_LIKE';
 
+    // Message from the administration to every student (cannot be turned off).
+    case ANNONCE = 'ANNONCE';
+
     public const CATEGORIES = ['messages', 'groupes', 'evenements', 'ressources'];
 
     public function categorie(): string
@@ -31,6 +34,7 @@ enum TypeNotification: string
             self::GROUPE_NOUVEAU_MEMBRE, self::GROUPE_RETIRE, self::GROUPE_ADMIN, self::GROUPE_SUPPRIME => 'groupes',
             self::EVENEMENT_NOUVEAU, self::EVENEMENT_MODIFIE, self::EVENEMENT_ANNULE, self::EVENEMENT_INSCRIPTION, self::EVENEMENT_RAPPEL => 'evenements',
             self::RESSOURCE_NOUVELLE, self::RESSOURCE_COMMENTAIRE, self::RESSOURCE_LIKE => 'ressources',
+            self::ANNONCE => 'annonces',
         };
     }
 }

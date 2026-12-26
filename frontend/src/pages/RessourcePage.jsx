@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import RessourceIcon from "../components/ressources/RessourceIcon.jsx";
 import Avatar from "../components/profile/Avatar.jsx";
 import ConfirmModal from "../components/ConfirmModal.jsx";
-import { DownloadIcon, ExternalLinkIcon, HeartIcon, TrashIcon } from "../components/Icons.jsx";
+import { DownloadIcon, ExternalLinkIcon, HeartIcon, SparklesIcon, TrashIcon } from "../components/Icons.jsx";
 import { addComment, deleteComment, deleteRessource, downloadRessource, getRessource, setLike } from "../api/ressources.js";
 import { parseApiError } from "../api/client.js";
 import { formatSize } from "../utils/files.js";
@@ -11,6 +11,7 @@ import { fullName, relativeDate } from "../utils/labels.js";
 import "./RessourcePage.css";
 
 const COMMENT_MAX = 1000;
+const ASSISTANT_FORMATS = ["pdf", "docx", "pptx"];
 
 /** /ressources/:id — details, download/open, like, comments, deletion (author or group admin). */
 export default function RessourcePage() {
@@ -200,6 +201,12 @@ export default function RessourcePage() {
             <HeartIcon filled={r.aimeParMoi} width={16} height={16} />
             {r.likes} j’aime
           </button>
+          {r.type === "DOCUMENT" && ASSISTANT_FORMATS.includes(r.fichier.extension) && (
+            <Link to={`/assistant?ressource=${r.id}`} className="rpage__like rpage__ask">
+              <SparklesIcon width={16} height={16} />
+              Interroger ce document
+            </Link>
+          )}
           {r.peutSupprimer && (
             <button type="button" className="btn btn-sm btn-outline-danger rpage__delete" onClick={askDelete} disabled={busy}>
               <TrashIcon width={14} height={14} /> Supprimer

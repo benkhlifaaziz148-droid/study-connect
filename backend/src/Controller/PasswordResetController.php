@@ -11,6 +11,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
@@ -19,6 +20,7 @@ use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
@@ -45,8 +47,18 @@ class PasswordResetController extends AbstractController
         LoggerInterface $logger,
         #[Autowire(env: 'FRONTEND_URL')] string $frontendUrl,
         #[Autowire(env: 'MAILER_FROM')] string $mailerFrom,
+        #[Target('password_email.limiter')] RateLimiterFactoryInterface $limiter,
     ): JsonResponse {
-        $etudiant = $etudiants->findOneBy(['email' => mb_strtolower(trim($data->email))]);
+        $address = mb_strtolower(trim($data->email));
+        // Counted for unknown addresses too, so the limit does not reveal which emails are registered.
+        if (!$limiter->create($address)->consume()->isAccepted()) {
+            return $this->json(
+                ['code' => 429, 'message' => 'Trop de demandes pour cet email. Réessayez dans 15 minutes.'],
+                Response::HTTP_TOO_MANY_REQUESTS,
+            );
+        }
+
+        $etudiant = $etudiants->findOneBy(['email' => $address]);
 
         if ($etudiant !== null) {
             // A new request cancels older links.

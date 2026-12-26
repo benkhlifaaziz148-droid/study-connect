@@ -12,7 +12,7 @@ COPY --from=mlocati/php-extension-installer:2 /usr/bin/install-php-extensions /u
 RUN install-php-extensions pdo_mysql intl zip opcache gd
 
 # Uploads: profile photos (5 MB) and shared resources (10 MB) — the app enforces the real limits.
-RUN printf "upload_max_filesize=11M\npost_max_size=12M\n" > /usr/local/etc/php/conf.d/uploads.ini
+RUN printf "upload_max_filesize=11M\npost_max_size=12M\ndefault_socket_timeout=15\n" > /usr/local/etc/php/conf.d/uploads.ini
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 

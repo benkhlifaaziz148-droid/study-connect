@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use Doctrine\DBAL\Connection;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\Routing\Attribute\Route;
@@ -11,13 +12,15 @@ use Symfony\Component\Routing\Attribute\Route;
 class HealthController
 {
     #[Route('/api/health', name: 'api_health', methods: ['GET'])]
-    public function __invoke(Connection $connection): JsonResponse
+    public function __invoke(Connection $connection, LoggerInterface $logger): JsonResponse
     {
         try {
             $connection->executeQuery('SELECT 1')->fetchOne();
             $database = 'ok';
         } catch (\Throwable $e) {
-            $database = 'error: ' . $e->getMessage();
+            // Public endpoint: the details (host, user…) go to the log only.
+            $logger->error('Health check: database unreachable', ['exception' => $e]);
+            $database = 'error';
         }
 
         return new JsonResponse([

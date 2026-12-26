@@ -15,6 +15,8 @@ import {
   ChevronDownIcon,
   MenuIcon,
   CloseIcon,
+  ShieldIcon,
+  SparklesIcon,
 } from "../Icons.jsx";
 import { useCurrentUser } from "../../context/currentUser.js";
 import { useNotifications } from "../../context/notifications.js";
@@ -29,6 +31,7 @@ const NAV = [
   { to: "/groupes", label: "Groupes", icon: UsersIcon },
   { to: "/messages", label: "Messages", icon: MessageIcon },
   { to: "/ressources", label: "Ressources", icon: FileIcon },
+  { to: "/assistant", label: "Assistant IA", icon: SparklesIcon },
   { to: "/evenements", label: "Événements", icon: CalendarIcon },
   { to: "/notifications", label: "Notifications", icon: BellIcon, badge: true },
   { to: "/profil", label: "Profil", icon: UserIcon },
@@ -77,6 +80,12 @@ export default function AppLayout() {
         </div>
 
         <nav className="shell__nav">
+          {user.estAdmin && (
+            <NavLink to="/admin" className={({ isActive }) => `shell__link shell__link--admin ${isActive ? "is-active" : ""}`}>
+              <ShieldIcon width={16} height={16} />
+              Administration
+            </NavLink>
+          )}
           {NAV.map(({ to, label, icon: Icon, badge }) =>
             to ? (
               <NavLink key={label} to={to} className={({ isActive }) => `shell__link ${isActive ? "is-active" : ""}`}>

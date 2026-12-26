@@ -71,6 +71,8 @@ export function useGroupChat(groupId, me) {
         setMessages((list) => merge(list, [data.message]));
         // The author stopped typing since they just sent a message.
         setTyping((t) => without(t, data.message.auteur?.id));
+      } else if (data.type === "message-supprime") {
+        setMessages((list) => list.filter((m) => m.id !== data.id));
       } else if (data.type === "typing" && data.etudiant.id !== meIdRef.current) {
         setTyping((t) => ({ ...t, [data.etudiant.id]: { prenom: data.etudiant.prenom, until: Date.now() + TYPING_VISIBLE_MS } }));
       }

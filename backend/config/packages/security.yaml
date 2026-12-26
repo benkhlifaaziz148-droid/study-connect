@@ -10,6 +10,10 @@ security:
                 class: App\Entity\Etudiant
                 property: email
 
+    # An administrator can do everything a student can.
+    role_hierarchy:
+        ROLE_ADMIN: ROLE_USER
+
     firewalls:
         dev:
             pattern: ^/(_profiler(/|$)|(_wdt|assets|build)/)
@@ -21,19 +25,30 @@ security:
             pattern: ^/api/login$
             stateless: true
             provider: app_user_provider
+            user_checker: App\Security\UserChecker   # refuses suspended accounts
             json_login:
                 check_path: /api/login
                 username_path: email
                 password_path: password
                 success_handler: lexik_jwt_authentication.handler.authentication_success
                 failure_handler: lexik_jwt_authentication.handler.authentication_failure
+            # Stops password guessing: 5 wrong passwords per account (see framework.yaml) → 429.
+            login_throttling:
+                limiter: app.login_rate_limiter
 
-        # 2) Every other /api request: read "Authorization: Bearer <token>",
+        # 2) Public endpoints: never read the JWT. The browser may still send an old one, and an
+        #    expired token must not stop a student from resetting their password or registering.
+        public:
+            pattern: ^/api/(register|forgot-password|reset-password|health)$
+            stateless: true
+
+        # 3) Every other /api request: read "Authorization: Bearer <token>",
         #    verify the signature with config/jwt/public.pem, load the Etudiant.
         api:
             pattern: ^/api
             stateless: true
             provider: app_user_provider
+            user_checker: App\Security\UserChecker   # a suspended account's token stops working at once
             jwt: ~
 
     # Only the first matching rule is applied.
@@ -44,6 +59,7 @@ security:
         - { path: ^/api/(forgot|reset)-password$, roles: PUBLIC_ACCESS }
         # Google redirects the browser here without the JWT: the student is identified by the OAuth state + cookie.
         - { path: ^/api/google/callback$, roles: PUBLIC_ACCESS }
+        - { path: ^/api/admin,     roles: ROLE_ADMIN }
         - { path: ^/api,           roles: IS_AUTHENTICATED_FULLY }
 
 when@test:
