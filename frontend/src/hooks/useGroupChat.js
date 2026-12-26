@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { listMessages, mercureAuth, sendMessage, sendTyping } from "../api/chat.js";
 import { parseApiError } from "../api/client.js";
+import { POLL_MS } from "../utils/realtime.js";
 
 const TYPING_VISIBLE_MS = 3500; // how long "X écrit…" stays after the last signal
 const TYPING_SEND_EVERY_MS = 2000; // the server accepts 1 signal / 2 s anyway
@@ -54,6 +55,7 @@ export function useGroupChat(groupId, me) {
     let cancelled = false;
     let source = null;
     let retryTimer = null;
+    let pollTimer;
     let wasDisconnected = false;
 
     // (The page is keyed by group id, so the state starts fresh for each group.)
@@ -123,6 +125,7 @@ export function useGroupChat(groupId, me) {
         setHasMore(more);
         setLoading(false);
         connect(topic);
+        if (POLL_MS) pollTimer = setInterval(() => !document.hidden && catchUp(), POLL_MS);
       })
       .catch((err) => {
         if (cancelled) return;
@@ -134,6 +137,7 @@ export function useGroupChat(groupId, me) {
     return () => {
       cancelled = true;
       clearTimeout(retryTimer);
+      clearInterval(pollTimer);
       source?.close();
     };
   }, [groupId]);

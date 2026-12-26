@@ -119,6 +119,14 @@ services:
       - nginx
     restart: unless-stopped
 
+  # Temporary public address for a demo: started by deploy/lien-temporaire.ps1.
+  lien-temporaire:
+    profiles: ["temporaire"]
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate --url http://nginx:8081
+    depends_on:
+      - nginx
+
   database:
     image: mysql:8.0
     environment:

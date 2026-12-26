@@ -401,7 +401,13 @@ FRONTEND_URL=https://votre-domaine
 docker compose --profile online up -d --build
 ```
 
-Arrêter la mise en ligne : `docker compose stop tunnel`. Avec Google Agenda, ajoutez `https://votre-domaine/api/google/callback` aux URI autorisées.
+**Sans domaine, pour une démonstration** : cette commande affiche une adresse temporaire, qui change à chaque lancement (ajouter `-Stop` pour revenir en local). La discussion y est actualisée toutes les 6 secondes au lieu du temps réel.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File deploy\lien-temporaire.ps1
+```
+
+Arrêter la mise en ligne avec un domaine : `docker compose stop tunnel`. Avec Google Agenda, ajoutez `https://votre-domaine/api/google/callback` aux URI autorisées.
 
 ---
 

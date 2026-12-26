@@ -4,6 +4,7 @@ import { mercureAuth } from "../../api/chat.js";
 import { deleteNotification, listNotifications, markAllNotificationsRead, markNotificationRead } from "../../api/notifications.js";
 import { NotificationsContext } from "../../context/notifications.js";
 import NotificationToasts from "../notifications/NotificationToasts.jsx";
+import { POLL_MS } from "../../utils/realtime.js";
 
 const RECONNECT_DELAY_MS = 5000;
 const LATEST = 10;
@@ -104,8 +105,10 @@ export default function NotificationsProvider({ children }) {
 
     refresh();
     connect();
+    const pollTimer = POLL_MS ? setInterval(() => !document.hidden && refresh(), POLL_MS * 2) : 0;
     return () => {
       cancelled = true;
+      clearInterval(pollTimer);
       clearTimeout(retryTimer);
       source?.close();
     };
