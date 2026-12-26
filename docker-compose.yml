@@ -15,7 +15,6 @@ services:
       # Real time (chat): Symfony publishes to the hub over the Docker network,
       # browsers subscribe through nginx on the same address as the app.
       MERCURE_URL: http://mercure/.well-known/mercure
-      MERCURE_PUBLIC_URL: ${FRONTEND_URL:-http://localhost:8080}/.well-known/mercure
       MERCURE_JWT_SECRET: ${MERCURE_JWT_SECRET}
       # Google Agenda (optional): OAuth client "Web application". Empty = no synchronisation.
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}

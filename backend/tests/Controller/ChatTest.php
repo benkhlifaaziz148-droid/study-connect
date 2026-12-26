@@ -179,4 +179,18 @@ final class ChatTest extends ApiTestCase
         self::assertNotContains(RealtimePublisher::groupTopic($otherGroup), $allowed);
         self::assertEqualsCanonicalizing($allowed, $data['topics']);
     }
+
+    public function testRealTimeWorksOnAnyAddressOfTheSite(): void
+    {
+        [, $token] = $this->createStudent();
+        foreach (['http://localhost:8080' => false, 'http://192.168.1.20:8080' => false, 'https://demo.trycloudflare.com' => true] as $site => $https) {
+            [$status, $data] = $this->api('GET', $site . '/api/mercure/auth', null, $token);
+            self::assertSame(200, $status, $site);
+            self::assertSame('/.well-known/mercure', $data['hubUrl']);
+            $cookie = $this->client->getResponse()->headers->getCookies()[0];
+            self::assertSame('/.well-known/mercure', $cookie->getPath());
+            self::assertNull($cookie->getDomain(), 'Only for the address in use');
+            self::assertSame($https, $cookie->isSecure());
+        }
+    }
 }

@@ -36,8 +36,9 @@ class MercureController extends AbstractController
             $topics[] = RealtimePublisher::groupTopic($groupId);
         }
 
-        $authorization->setCookie($request, $topics);
+        $response = $this->json(['hubUrl' => $hub->getPublicUrl(), 'topics' => $topics]);
+        $response->headers->setCookie($authorization->createCookie($request, $topics)->withSecure($request->isSecure()));
 
-        return $this->json(['hubUrl' => $hub->getPublicUrl(), 'topics' => $topics]);
+        return $response;
     }
 }

@@ -31,7 +31,6 @@ export JWT_PUBLIC_KEY="$DATA/jwt/public.pem"
 
 # --- Mercure: Symfony publishes to the hub in this same container; browsers use the public address ---
 export MERCURE_URL="${MERCURE_URL:-http://127.0.0.1:${PORT:-8080}/.well-known/mercure}"
-export MERCURE_PUBLIC_URL="${MERCURE_PUBLIC_URL:-${FRONTEND_URL%/}/.well-known/mercure}"
 export MERCURE_DB_PATH="${MERCURE_DB_PATH:-$DATA/mercure.db}"
 
 php bin/console lexik:jwt:generate-keypair --skip-if-exists --no-interaction

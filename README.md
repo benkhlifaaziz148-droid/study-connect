@@ -401,7 +401,7 @@ FRONTEND_URL=https://votre-domaine
 docker compose --profile online up -d --build
 ```
 
-**Sans domaine, pour une démonstration** : cette commande affiche une adresse temporaire, qui change à chaque lancement (ajouter `-Stop` pour revenir en local). La discussion y est actualisée toutes les 6 secondes au lieu du temps réel.
+**Sans domaine, pour une démonstration** : cette commande affiche une adresse temporaire, qui change à chaque lancement (ajouter `-Stop` pour revenir en local). La discussion y est actualisée toutes les 3 secondes au lieu du temps réel.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File deploy\lien-temporaire.ps1

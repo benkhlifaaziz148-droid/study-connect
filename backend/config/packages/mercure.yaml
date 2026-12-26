@@ -1,11 +1,12 @@
 # Real-time updates (Module 4 chat, then notifications) through a Mercure hub.
 # Symfony publishes to the hub over the Docker network (MERCURE_URL); browsers subscribe through
-# nginx on the same origin (MERCURE_PUBLIC_URL), authenticated by the "mercureAuthorization" cookie.
+# nginx on the same origin (/.well-known/mercure), authenticated by the "mercureAuthorization" cookie.
 mercure:
     hubs:
         default:
             url: '%env(MERCURE_URL)%'
-            public_url: '%env(MERCURE_PUBLIC_URL)%'
+            # Always the address the student is using (localhost, a domain, a temporary link…).
+            public_url: '/.well-known/mercure'
             jwt:
                 secret: '%env(MERCURE_JWT_SECRET)%'
                 publish: '*'

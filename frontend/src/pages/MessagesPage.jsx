@@ -4,6 +4,7 @@ import { MessageIcon, UsersIcon } from "../components/Icons.jsx";
 import { listConversations } from "../api/chat.js";
 import { parseApiError } from "../api/client.js";
 import { useCurrentUser } from "../context/currentUser.js";
+import { pollWhenNotLive } from "../utils/realtime.js";
 import { groupColor, groupFiliereLabel, relativeDate } from "../utils/labels.js";
 import "./MessagesPage.css";
 
@@ -18,6 +19,8 @@ export default function MessagesPage() {
     listConversations()
       .then(setItems)
       .catch((err) => setError(parseApiError(err).message));
+    // This list has no real-time connection of its own.
+    return pollWhenNotLive(() => listConversations().then(setItems, () => {}), () => false, 8000);
   }, []);
 
   return (
