@@ -1,11 +1,11 @@
-# StudyConnect on Railway: ONE web service (+ Railway's MySQL).
+# StudyConnect on Railway: the web service (+ Railway's MySQL, + the "ai" service built from ai/).
 #
 # FrankenPHP = PHP 8.3 + the Caddy web server + a built-in Mercure hub, so this single container
 # replaces the local nginx, php and mercure containers:
 #   /api/*                → Symfony (public/index.php)
 #   /.well-known/mercure  → Mercure hub (real-time chat and notifications)
 #   everything else       → the React app built by Vite
-# Build context = repository root (see railway.json).
+# Build context = repository root (Railway variable RAILWAY_DOCKERFILE_PATH=deploy/railway/Dockerfile).
 
 # ---------- 1) React app ----------
 FROM node:20-alpine AS front
@@ -13,7 +13,9 @@ WORKDIR /front
 COPY frontend/package*.json ./
 RUN npm ci
 COPY frontend/ ./
-ENV VITE_API_URL=/api
+# The demo account is shown on the login page only if it exists (same Railway variable at build and start).
+ARG LOAD_DEMO_DATA=0
+ENV VITE_API_URL=/api VITE_DEMO=$LOAD_DEMO_DATA
 RUN npm run build
 
 # ---------- 2) Symfony + FrankenPHP ----------

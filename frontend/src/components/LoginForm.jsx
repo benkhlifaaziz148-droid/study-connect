@@ -141,7 +141,7 @@ export default function LoginForm() {
           </Link>
         </p>
 
-        <DemoNotice {...DEMO} />
+        {import.meta.env.VITE_DEMO !== "0" && <DemoNotice {...DEMO} />}
       </form>
     </section>
   );

@@ -384,7 +384,7 @@ Sans configuration, les événements fonctionnent normalement : seule la carte �
 
 ## Mise en ligne avec Cloudflare Tunnel
 
-Le site est servi en HTTPS sur votre domaine Cloudflare depuis la machine où Docker tourne : aucun port à ouvrir, mais **la machine doit rester allumée**. Cloudflare n'héberge ni MySQL ni fichiers persistants pour des conteneurs ; pour un hébergement sans votre ordinateur, utilisez Railway (`deploy/railway`) ou un serveur avec cette même méthode.
+Le site est servi en HTTPS sur votre domaine Cloudflare depuis la machine où Docker tourne : aucun port à ouvrir, mais **la machine doit rester allumée**. Cloudflare n'héberge ni MySQL ni fichiers persistants pour des conteneurs ; pour un hébergement sans votre ordinateur, utilisez Railway (ci-dessous) ou un serveur avec cette même méthode.
 
 1. Tableau de bord Cloudflare : **Networking > Tunnels > Create Tunnel**, puis copier le jeton (la longue valeur après `--token`).
 2. Dans le tunnel : **Routes > Add route > Published application**, votre domaine, et l'adresse de service `http://nginx:8081`.
@@ -408,6 +408,35 @@ powershell -ExecutionPolicy Bypass -File deploy\lien-temporaire.ps1
 ```
 
 Arrêter la mise en ligne avec un domaine : `docker compose stop tunnel`. Avec Google Agenda, ajoutez `https://votre-domaine/api/google/callback` aux URI autorisées.
+
+---
+
+## Mise en ligne avec Railway (sans votre ordinateur)
+
+Trois services dans un même projet Railway : `web` (React, Symfony et le temps réel dans un seul conteneur), `ai` (assistant) et `MySQL`. L'adresse `….up.railway.app` est permanente.
+
+1. Sur [railway.com](https://railway.com) : nouveau projet, puis **+ New → Database → MySQL**.
+2. **+ New → GitHub Repo** → ce dépôt, service nommé `web`. *Settings* : choisir la branche, *Healthcheck Path* `/api/health`. Ajouter un volume monté sur `/data`, puis **Networking → Generate Domain** (port `8080`).
+3. Variables de `web` :
+
+```dotenv
+RAILWAY_DOCKERFILE_PATH=deploy/railway/Dockerfile
+PORT=8080
+APP_SECRET=valeur aléatoire
+JWT_PASSPHRASE=valeur aléatoire
+MERCURE_JWT_SECRET=valeur aléatoire, 32 caractères minimum
+DATABASE_URL=${{MySQL.MYSQL_URL}}?serverVersion=8.0.32&charset=utf8mb4
+FRONTEND_URL=https://${{RAILWAY_PUBLIC_DOMAIN}}
+AI_URL=http://${{ai.RAILWAY_PRIVATE_DOMAIN}}:8000
+ADMIN_EMAIL=votre adresse
+ADMIN_PASSWORD=12 caractères minimum, une majuscule, un chiffre et un symbole
+MAILER_DSN=voir Emails réels
+MAILER_FROM=voir Emails réels
+```
+
+4. **+ New → GitHub Repo** → le même dépôt, service nommé `ai`, *Root Directory* `/ai`, volume monté sur `/data`, sans domaine public. Variables : `GEMINI_API_KEY` et `RAILWAY_RUN_UID=0` (droit d'écrire dans le volume).
+
+Les migrations et le compte administrateur sont faits à chaque démarrage. Après le premier démarrage, supprimez `ADMIN_PASSWORD` : sinon il remplace votre mot de passe à chaque redémarrage. `LOAD_DEMO_DATA=1` ajoute les données de démonstration, dont un compte au mot de passe public : à éviter sur un vrai site. Chaque `git push` sur la branche choisie met le site à jour.
 
 ---
 

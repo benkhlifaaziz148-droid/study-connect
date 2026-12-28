@@ -11,6 +11,10 @@
 	root * /app/public
 	encode zstd br gzip
 
+	# The visitor's address (request limits) is the one Railway gives in X-Real-IP.
+	# X-Forwarded-For can be written by the visitor: never trust the received value.
+	request_header X-Forwarded-For {http.request.header.X-Real-IP}
+
 	# Real-time hub (chat, notifications). Every update is private: browsers need the
 	# "mercureAuthorization" cookie set by GET /api/mercure/auth (topics of the student only).
 	mercure {
